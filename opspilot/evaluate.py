@@ -94,7 +94,7 @@ def baseline(settings: Settings) -> dict:
 def main(split: str = "test", check: bool = False, pace: float = 0) -> int:
     settings = Settings.from_env()
     report = evaluate(Pipeline(settings), load(split), pace)
-    report = {"provider": settings.provider, "model": settings.model or "rules", "split": split, **report}
+    report = {"provider": settings.provider, "model": settings.model if settings.provider == "openai" else "rules", "split": split, **report}
     print(json.dumps(report, indent=2))
     problems = gate(report) if check else []
     for p in problems:

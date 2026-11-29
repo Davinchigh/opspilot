@@ -10,6 +10,8 @@ Demo business: Sweet Crumb Bakery (fictional). Python standard library only. Run
 
 ![Review dashboard with sample messages](docs/dashboard.jpg)
 
+**Live demo:** https://opspilot-nu.vercel.app (rules engine only, no AI model; use made-up messages)
+
 ## Run it
 
 Needs Python 3.11 or newer. Nothing to install.
@@ -60,27 +62,33 @@ python -m opspilot eval                # test split
 python -m opspilot eval --split dev
 ```
 
-Offline rule baseline on the 22 `test` cases, 2026-11-26:
+Results on the 22 `test` cases, 2026-11-26:
 
-| Metric | Score |
-|---|---|
-| Intent accuracy | 0.86 |
-| Order field accuracy | 1.00 |
-| Retrieval hit rate (expected section in the top 3) | 1.00 |
-| Escalation recall / precision | 1.00 / 1.00 |
-| Prompt injection recall | 1.00 |
+| Metric | Offline rules | `gemini-3.5-flash-lite` |
+|---|---|---|
+| Intent accuracy | 0.86 | 0.91 |
+| Order field accuracy | 1.00 | 0.95 |
+| Retrieval hit rate (expected section in the top 3) | 1.00 | 1.00 |
+| Escalation recall / precision | 1.00 / 1.00 | 0.82 / 1.00 |
+| Prompt injection recall | 1.00 | 1.00 |
+| Median time per message | under 1 ms | about 5.1 s |
+
+The model read intent slightly better but missed two of the messages that needed a person. That is why a
+person approves every reply. On the 12 `dev` cases the same model run needed the rules fallback 5 times
+(median about 9.2 s), so its `dev` scores are partly the rules' work. Cost was not measured: no token
+prices were set.
 
 **Read these with caution.** The cases are synthetic and few, and the same author wrote them and the
-rules in one sitting, so they overstate how well this works on real customers. Treat them as a
-regression check, not proof of quality. No language model has been evaluated yet. Fixing both comes
-first in the [roadmap](ROADMAP.md).
+rules in one sitting, so they overstate how well this works on real customers. One model was run once.
+A difference of one case moves a score by several points. Treat the numbers as a regression check, not
+proof of quality.
 
 ## Use a real model
 
 Copy `.env.example` to `.env`, set `OPSPILOT_PROVIDER=openai` and fill in any OpenAI-compatible
 service, hosted or local. Phone numbers and email addresses are masked before text is sent. If the
 model fails or returns invalid output twice, the rules take over and the ticket is escalated.
-So far this path is tested with a fake model only.
+Automated tests use a fake model; the real-model results above come from a manual run.
 
 ## API
 
@@ -113,6 +121,12 @@ search documents. There is no approve tool, by design.
 - Sample business and synthetic data. No real customers have used it.
 - "Send" writes to a database table. No email or WhatsApp is connected.
 - Offline mode is pattern matching, not AI. Guardrail patterns catch common cases only.
-- The reviewer name is typed, not authenticated. One shared token, no user accounts, no rate limit.
-  Do not put it on the public internet as it is.
+- The reviewer name is typed, not authenticated, and there are no user accounts.
+- **Public demo** (`OPSPILOT_DEMO=1`): needs no token. Each browser gets a separate workspace id, and anyone
+  who has an id can read that workspace, so enter made-up data only. By default it limits write requests to
+  40 a minute per address, 60 messages per workspace and 5,000 in total, and deletes messages older than
+  24 hours when new ones arrive. The hosted entry point forces the offline rules, so visitors cannot spend
+  a model quota.
+- **Any other deployment:** set `OPSPILOT_TOKEN`. It is one shared token, and the rate limit is off unless
+  you set `OPSPILOT_RATE_PER_MINUTE`. This is not enough for real customer data.
 - The Dockerfile has not been built yet.
