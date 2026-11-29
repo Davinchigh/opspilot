@@ -100,6 +100,33 @@ Automated tests use a fake model; the real-model results above come from a manua
 | `POST /api/tickets/{id}/decision` | `{decision: "approve" or "reject", reviewer, reply?}` |
 | `GET /api/stats`, `/api/outbox`, `/api/search?q=` | Metrics, sent replies, document search |
 
+## Version 2 back end (in progress, branch `v2`)
+
+Phase 1 of [the v2 brief](docs/PRODUCT.md): a FastAPI back end over a conversation data model
+(customers, orders, threads, messages, runs, decisions, audit log), seeded with 30 fictional
+customers and 40 threads. It reuses the same pipeline, rules and guardrails. There is no new screen
+yet; the version 1 server and dashboard above are unchanged, and the live demo still runs version 1.
+
+```bash
+python -m venv .venv && .venv/Scripts/activate    # on macOS or Linux: source .venv/bin/activate
+python -m pip install -r requirements-v2-dev.txt
+python -m opspilot.v2 seed                         # sample data into opspilot-inbox.db
+python -m opspilot.v2 serve                        # http://127.0.0.1:8001/api/docs
+python -m tests_v2.run_ci                          # v2 tests
+```
+
+| Method and path | Purpose |
+|---|---|
+| `GET /api/threads?status=&channel=&customer_id=&q=` | Conversation list; open threads first, soonest due first |
+| `GET /api/threads/{id}` | Messages, customer, their other threads, their orders, latest run and its decision |
+| `POST /api/messages` | New customer message (new thread, or `thread_id`); a repeated `external_id` returns the first |
+| `POST /api/threads/{id}/messages` | Customer message on an existing thread |
+| `POST /api/threads/{id}/decision` | `{run_id, action: approve, edit or reject, reviewer, final_text?, reason?, acknowledged?}` |
+| `GET /api/audit`, `/api/audit.csv` | Audit log and spreadsheet-safe export |
+
+A handoff (any rule flag) can only be approved or edited with `"acknowledged": true`. Approved
+replies are added to the thread; nothing is sent. Edit distance is counted in words.
+
 ## n8n
 
 [n8n/opspilot-intake.json](n8n/opspilot-intake.json): webhook, then OpsPilot, then a branch on
