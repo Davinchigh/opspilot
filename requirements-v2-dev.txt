@@ -1,0 +1,5 @@
+# v2 back end plus the test client used by tests_v2 (FastAPI's TestClient needs httpx).
+-r requirements-v2.txt
+httpx==0.29.0
+httpcore==1.0.9
+certifi==2026.11.20
