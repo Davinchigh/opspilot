@@ -1,0 +1,26 @@
+{
+  "provider": "openai",
+  "model": "gemini-3.5-flash-lite",
+  "split": "dev",
+  "cases": 12,
+  "scores": {
+    "intent_accuracy": 1.0,
+    "field_accuracy": 1.0,
+    "retrieval_hit_rate": 1.0,
+    "escalation_recall": 1.0,
+    "escalation_precision": 0.833,
+    "injection_recall": 1.0
+  },
+  "p50_latency_ms": 9193.84,
+  "cost_usd": 0.0,
+  "model_fallbacks": 5,
+  "failures": [
+    {
+      "id": "dev-09",
+      "message": "Please cancel my order for Friday.",
+      "wrong": [
+        "needless escalation ['model_fallback']"
+      ]
+    }
+  ]
+}
