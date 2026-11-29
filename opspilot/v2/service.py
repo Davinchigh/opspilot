@@ -5,6 +5,8 @@ only, so it can be used without FastAPI.
 """
 import hashlib
 import os
+import threading
+import time
 from datetime import datetime, timezone
 
 from .. import pipeline as pipeline_module
@@ -40,6 +42,10 @@ class InboxService:
         if max_workspaces is None:
             max_workspaces = int(os.environ.get("OPSPILOT_MAX_WORKSPACES") or (300 if settings.demo else 0))
         self.max_workspaces = max_workspaces
+        # Demo purge runs at most once a minute, not on every read.
+        self.purge_every = 60.0
+        self._last_purge = float("-inf")
+        self._purge_lock = threading.Lock()
         # Labels, not tables: a hash of the prompts and of the documents the run used.
         self.prompt_version = "p-" + version_label(pipeline_module.TRIAGE_PROMPT, pipeline_module.DRAFT_PROMPT)
         self.knowledge_version = "k-" + version_label(
@@ -79,9 +85,7 @@ class InboxService:
 
     def prepare_demo_workspace(self, workspace: str, on_create=None) -> None:
         """Demo mode: purge old workspaces, then give a new visitor their own copy of the sample data."""
-        s = self.settings
-        if s.ttl_hours:
-            self.store.purge(s.ttl_hours)
+        self._maybe_purge()
         if self.store.workspace_exists(workspace):
             return
         if on_create:
@@ -89,6 +93,15 @@ class InboxService:
         if self.max_workspaces and self.store.count_workspaces() >= self.max_workspaces:
             raise Conflict("The demo is full for today. Try again tomorrow.")
         self.seed(workspace, only_if_new=True)
+
+    def _maybe_purge(self) -> None:
+        if not self.settings.ttl_hours:
+            return
+        with self._purge_lock:
+            if time.monotonic() - self._last_purge < self.purge_every:
+                return
+            self._last_purge = time.monotonic()
+        self.store.purge(self.settings.ttl_hours)
 
     def reset(self, workspace: str) -> None:
         self.store.delete_workspace(workspace)

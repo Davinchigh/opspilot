@@ -113,6 +113,7 @@ def safe_cell(value):
 class InboxStore:
     def __init__(self, path: str, database_url: str = ""):
         self.path, self.url = path, database_url
+        self.clock = time.time  # replaceable in tests, so rate-limit windows are predictable
         self._local = threading.local()
         self._unique_errors: tuple = (sqlite3.IntegrityError,)
         if database_url:
@@ -416,11 +417,12 @@ class InboxStore:
         try:
             with self._db() as db:
                 if thread_id is not None:
-                    row = db.execute("SELECT customer_id FROM threads WHERE id=? AND workspace=?",
+                    row = db.execute("SELECT customer_id,channel FROM threads WHERE id=? AND workspace=?",
                                      (thread_id, workspace)).fetchone()
                     if not row:
                         raise NotFound(f"No thread {thread_id}")
-                    customer_id = row["customer_id"]
+                    # A follow-up arrives on the thread's own channel.
+                    customer_id, channel = row["customer_id"], row["channel"]
                 else:
                     if customer_id is not None:
                         if not db.execute("SELECT 1 AS x FROM customers WHERE id=? AND workspace=?",
@@ -564,12 +566,12 @@ class InboxStore:
                 for table in TABLES:
                     db.execute(f"DELETE FROM {table} WHERE workspace=?", (workspace,))
                 db.execute("DELETE FROM workspaces WHERE id=?", (workspace,))
-            db.execute("DELETE FROM inbox_hits WHERE window_start<?", (int(time.time()) - 3600,))
+            db.execute("DELETE FROM inbox_hits WHERE window_start<?", (int(self.clock()) - 3600,))
         return len(old)
 
     def hit(self, bucket: str) -> int:
         """Count one request in the current minute and return the total so far."""
-        window = int(time.time()) // 60 * 60
+        window = int(self.clock()) // 60 * 60
         with self._db() as db:
             return db.execute(
                 "INSERT INTO inbox_hits(bucket,window_start,total) VALUES(?,?,1) "

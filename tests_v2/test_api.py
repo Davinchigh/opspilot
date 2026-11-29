@@ -119,6 +119,7 @@ class PortedFromV1(Base):
     def test_demo_keeps_visitors_apart_and_limits_them(self):
         # Writes and workspace creation both count towards the per-address rate limit.
         self.start(replace(self.settings, demo=True, max_tickets=2, rate_per_minute=7))
+        self.service.store.clock = lambda: 1_800_000_000.0  # one fixed rate-limit minute
         self.assertEqual(self.client.get("/api/threads").status_code, 400)  # no workspace header
         mine = self.new_thread(headers=MINE)  # 1 (create workspace) and 2 (write)
         theirs = self.client.get("/api/threads", headers=THEIRS).json()  # 3: their own seeded copy
@@ -161,7 +162,7 @@ class Isolation(Base):
 class Idempotency(Base):
     def test_repeated_external_id_returns_the_first_message_and_runs_nothing(self):
         self.start()
-        first = self.post("/api/messages", {"body": ORDER, "external_id": "wa-42"})
+        first = self.post("/api/messages", {"body": ORDER, "external_id": "wa-42", "channel": "whatsapp"})
         self.assertEqual(first.status_code, 201)
         events = len(self.client.get("/api/audit").json())
         again = self.post("/api/messages", {"body": "different text", "external_id": "wa-42"})
@@ -172,6 +173,8 @@ class Idempotency(Base):
         thread = first.json()["thread"]["thread"]["id"]
         follow = self.post(f"/api/threads/{thread}/messages", {"body": "Also a cake", "external_id": "wa-43"})
         self.assertEqual(follow.status_code, 201)
+        event = self.client.get("/api/audit").json()[1]
+        self.assertEqual((event["action"], event["detail"]["channel"]), ("message_received", "whatsapp"))
         repeat = self.post(f"/api/threads/{thread}/messages", {"body": "Also a cake", "external_id": "wa-43"})
         self.assertEqual(repeat.status_code, 200)
         self.assertEqual(len(repeat.json()["thread"]["messages"]), 2)
@@ -286,6 +289,7 @@ class Protections(Base):
 
     def test_demo_purge_deletes_old_workspaces_and_reseeds_on_return(self):
         self.start(replace(self.settings, demo=True, ttl_hours=24))
+        self.service.purge_every = 0  # purge on every request, for the test
         first = self.client.get("/api/threads", headers=MINE).json()["threads"][0]["id"]
         with self.service.store._db() as db:
             db.execute("UPDATE workspaces SET created_at=?", ("2020-01-01T00:00:00+00:00",))
@@ -342,6 +346,27 @@ class SeedData(unittest.TestCase):
             for message in thread["messages"]:
                 for reference in re.findall(r"SC-\d+", message["body"]):
                     self.assertEqual(by_reference[reference]["customer"], thread["customer"])
+
+    def test_referenced_orders_agree_with_the_message(self):
+        bundle = self.build()
+        by_reference = {o["reference"]: o for o in bundle["orders"]}
+        checked = 0
+        for thread in bundle["threads"]:
+            text = thread["messages"][-1 if thread["status"] in ("needs_reply", "handoff") else -2]["body"]
+            for reference in re.findall(r"SC-\d+", text):
+                order = by_reference[reference]
+                due = datetime.fromisoformat(order["due_at"])
+                for day in re.findall(r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday", text):
+                    self.assertEqual(day, due.strftime("%A"), text)
+                if "cupcakes" in text:
+                    self.assertIn("cupcakes", order["items"][0]["product"])
+                if "cake was smashed" in text or "the cake for order" in text:
+                    self.assertIn("celebration cake", order["items"][0]["product"])
+                if "arrived" in text or "lovely" in text:
+                    self.assertEqual(order["status"], "delivered")
+                    self.assertLess(due, datetime.fromisoformat(thread["last_customer_message_at"]))
+                checked += 1
+        self.assertGreaterEqual(checked, 10)
 
     def test_seeding_twice_is_refused(self):
         self.assertTrue(self.service.seed("local", ANCHOR, only_if_new=True))

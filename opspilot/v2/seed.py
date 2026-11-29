@@ -30,6 +30,8 @@ NOTES = ["Regular customer, orders most months.", "Prefers pickup from the shop.
 REVIEWERS = ["Akua (shop manager)", "Selasi (front desk)"]
 
 # (scenario, final customer message). {ref}, {day}, {area} and {qty} are filled in per thread.
+# A message that names an order ({ref}) gets its own order, built from REFERENCED below, and its
+# {day} is that order's due day, so the message and the order agree.
 SCENARIOS = [
     ("order", "Good morning, please I want to order {qty} boxes of cupcakes for {day}, delivery to {area}."),
     ("question", "How much is an 8 inch celebration cake?"),
@@ -59,6 +61,10 @@ OPENERS = [
     ("Hi, I ordered from you last month. Can I order again?", "Hello, welcome back. Yes, just tell us what you need."),
     ("Please do you have a price list?", "Hello. Cakes start at GHS 180 for 6 inch. Tell us what you need."),
 ]
+# Scenarios that point at an existing order: is the order still to come, and what was in it.
+REFERENCED = {"complaint": False, "thanks": False, "cancellation": True, "status": True, "injection": True}
+PRODUCT_HINTS = [("cake was smashed", "8 inch celebration cake"), ("cupcakes", "Box of 6 cupcakes"),
+                 ("the cake for order", "6 inch celebration cake")]
 STAFF_NOTES = ["Called the customer to confirm the address.", "Customer is a regular; check her last order first.",
                "Asked the kitchen about stock for this week.", "Customer prefers to be contacted after 4 pm."]
 # Minutes after the last customer message before a reply is due, by urgency.
@@ -84,10 +90,13 @@ def build(run, anchor: datetime | None = None, seed: int = SEED) -> dict:
     customers, orders, threads = [], [], []
     order_number = 1041
 
-    def add_order(key, area, due, status):
+    def add_order(key, area, due, status, product=None):
         nonlocal order_number
         order_number += 1
-        product, price = MENU[rng.randrange(len(MENU))]
+        if product:
+            price = dict(MENU)[product]
+        else:
+            product, price = MENU[rng.randrange(len(MENU))]
         quantity = rng.choice([1, 1, 2, 3])
         items = [{"product": product, "quantity": quantity, "unit_price_ghs": price}]
         fulfilment = "delivery" if area else "pickup"
@@ -116,15 +125,6 @@ def build(run, anchor: datetime | None = None, seed: int = SEED) -> dict:
             add_order(key, area, anchor + timedelta(days=rng.randint(1, 4), hours=rng.randint(1, 6)),
                       rng.choice(["confirmed", "baking", "pending"]))
 
-    def latest(key, upcoming):
-        mine = [o for o in orders if o["customer"] == key and (o["status"] != "delivered") == upcoming]
-        if mine:
-            return mine[-1]
-        area = next(c["area"] for c in customers if c["key"] == key)
-        if upcoming:
-            return add_order(key, area, anchor + timedelta(days=2, hours=3), "confirmed")
-        return add_order(key, area, anchor - timedelta(days=3), "delivered")
-
     # The first 30 threads go to each customer once; the last 10 give ten customers a second thread,
     # so customer history is not empty.
     owners = list(range(30)) + rng.sample(range(30), 10)
@@ -133,15 +133,23 @@ def build(run, anchor: datetime | None = None, seed: int = SEED) -> dict:
         customer = customers[owner]
         key = customer["key"]
         scenario, template = SCENARIOS[i % len(SCENARIOS)]
-        order = latest(key, upcoming=scenario in ("cancellation", "status", "injection"))
-        area = customer["area"] or AREAS[i % 4]
-        text = template.format(ref=order["reference"], day=DAYS[i % len(DAYS)], area=area,
-                               qty=rng.choice(["2", "3", "4"]))
         decided = i % 4 == 3
         if decided:
             received = anchor - timedelta(days=1 + i % 5, minutes=rng.randint(0, 600))
         else:
             received = anchor - timedelta(minutes=2 + (i * 37) % 300)
+        area = customer["area"] or AREAS[i % 4]
+        reference, day = "", DAYS[i % len(DAYS)]
+        if scenario in REFERENCED:
+            hint = next((product for words, product in PRODUCT_HINTS if words in template), None)
+            if REFERENCED[scenario]:  # still to come
+                due = received + timedelta(days=rng.randint(1, 4), hours=rng.randint(1, 5))
+                state = "delivered" if due < anchor else rng.choice(["confirmed", "baking", "pending"])
+            else:
+                due, state = received - timedelta(hours=rng.randint(3, 30)), "delivered"
+            order = add_order(key, customer["area"], due, state, hint)
+            reference, day = order["reference"], due.strftime("%A")
+        text = template.format(ref=reference, day=day, area=area, qty=rng.choice(["2", "3", "4"]))
         started = received - timedelta(days=rng.randint(3, 20), minutes=rng.randint(0, 600))
         channel = CHANNELS[i % len(CHANNELS)]
         opener_in, opener_out = OPENERS[i % len(OPENERS)]
