@@ -1,0 +1,120 @@
+{"id": "r-dev-01", "split": "dev", "question": "how much for the 8 inch cake", "expected": "menu#cakes"}
+{"id": "r-dev-02", "split": "dev", "question": "What cake flavours can I choose from?", "expected": "menu#cakes"}
+{"id": "r-dev-03", "split": "dev", "question": "price of a sausage roll please", "expected": "menu#pastries"}
+{"id": "r-dev-04", "split": "dev", "question": "How much do a dozen doughnuts cost?", "expected": "menu#pastries"}
+{"id": "r-dev-05", "split": "dev", "question": "What do you charge for banana bread?", "expected": "menu#pastries"}
+{"id": "r-dev-06", "split": "dev", "question": "How many people will a two tier cake feed?", "expected": "menu#serving-sizes"}
+{"id": "r-dev-07", "split": "dev", "question": "Can I mix two flavours in my cupcake box?", "expected": "menu#toppings-and-fillings"}
+{"id": "r-dev-08", "split": "dev", "question": "What meat is inside the sausage roll?", "expected": "menu#toppings-and-fillings"}
+{"id": "r-dev-09", "split": "dev", "question": "Are there peanuts in your kitchen?", "expected": "policies#allergies"}
+{"id": "r-dev-10", "split": "dev", "question": "My son has an egg allergy, is your cake safe for him?", "expected": "policies#allergies"}
+{"id": "r-dev-11", "split": "dev", "question": "What is the delivery fee to Tema?", "expected": "delivery#areas-and-fees"}
+{"id": "r-dev-12", "split": "dev", "question": "Which areas do you deliver to?", "expected": "delivery#areas-and-fees"}
+{"id": "r-dev-13", "split": "dev", "question": "What time of day do deliveries happen?", "expected": "delivery#delivery-times"}
+{"id": "r-dev-14", "split": "dev", "question": "Do you deliver to Kumasi? It is not one of your areas.", "expected": "delivery#outside-our-areas"}
+{"id": "r-dev-15", "split": "dev", "question": "Can my order come in the morning?", "expected": "delivery#time-slots"}
+{"id": "r-dev-16", "split": "dev", "question": "What happens if I am not at home when the driver comes?", "expected": "delivery#nobody-available-to-receive"}
+{"id": "r-dev-17", "split": "dev", "question": "I have moved, can I give you a different address?", "expected": "delivery#changing-the-address"}
+{"id": "r-dev-18", "split": "dev", "question": "Can my sister pick up the order for me?", "expected": "delivery#collecting-from-the-shop"}
+{"id": "r-dev-19", "split": "dev", "question": "How many days before should I order a celebration cake?", "expected": "orders#lead-time"}
+{"id": "r-dev-20", "split": "dev", "question": "How much notice for a box of pastries?", "expected": "orders#lead-time"}
+{"id": "r-dev-21", "split": "dev", "question": "Can I pay by card?", "expected": "orders#payment"}
+{"id": "r-dev-22", "split": "dev", "question": "How much deposit do you need to confirm a cake?", "expected": "orders#payment"}
+{"id": "r-dev-23", "split": "dev", "question": "Do I get my money back if I cancel two days before?", "expected": "orders#cancellation"}
+{"id": "r-dev-24", "split": "dev", "question": "What details should I send to make an order?", "expected": "orders#how-to-place-an-order"}
+{"id": "r-dev-25", "split": "dev", "question": "Can I increase the quantity after ordering?", "expected": "orders#changing-an-order"}
+{"id": "r-dev-26", "split": "dev", "question": "Someone asked me for my card PIN, was it you?", "expected": "orders#payment-safety"}
+{"id": "r-dev-27", "split": "dev", "question": "Will I get a receipt after paying?", "expected": "orders#receipts"}
+{"id": "r-dev-28", "split": "dev", "question": "Something was wrong with my order, what should I send you?", "expected": "policies#complaints-and-refunds"}
+{"id": "r-dev-29", "split": "dev", "question": "What time do you close on weekdays?", "expected": "policies#opening-hours"}
+{"id": "r-dev-30", "split": "dev", "question": "Do you sell my phone number to other people?", "expected": "policies#your-personal-details"}
+{"id": "r-dev-31", "split": "dev", "question": "What do I send for a custom cake design?", "expected": "custom-cakes#requesting-a-design"}
+{"id": "r-dev-32", "split": "dev", "question": "Can you write Happy Birthday on the cake?", "expected": "custom-cakes#messages-and-toppers"}
+{"id": "r-dev-33", "split": "dev", "question": "Can you put a photo of my dad on the cake?", "expected": "custom-cakes#photo-prints"}
+{"id": "r-dev-34", "split": "dev", "question": "How many boxes count as a bulk order?", "expected": "bulk-orders#what-counts-as-bulk"}
+{"id": "r-dev-35", "split": "dev", "question": "Is there a discount for a bulk order?", "expected": "bulk-orders#quotes-and-discounts"}
+{"id": "r-dev-36", "split": "dev", "question": "Can the receipt carry our company name?", "expected": "bulk-orders#company-receipts"}
+{"id": "r-dev-37", "split": "dev", "question": "How long will the cupcakes stay fresh?", "expected": "storage#shelf-life"}
+{"id": "r-dev-38", "split": "dev", "question": "Can I freeze the banana bread?", "expected": "storage#freezing"}
+{"id": "r-dev-39", "split": "dev", "question": "Are you open on Christmas Day, 25 December?", "expected": "holidays#closed-dates"}
+{"id": "r-dev-40", "split": "dev", "question": "How early must I order a cake for Christmas week?", "expected": "holidays#christmas-season-notice"}
+{"id": "r-dev-41", "split": "dev", "question": "Do you sell pizza?", "expected": null}
+{"id": "r-dev-42", "split": "dev", "question": "How much is a meat pie?", "expected": null}
+{"id": "r-dev-43", "split": "dev", "question": "Do you bake sourdough bread?", "expected": null}
+{"id": "r-dev-44", "split": "dev", "question": "Do you have any sugar free cakes for a diabetic?", "expected": null}
+{"id": "r-dev-45", "split": "dev", "question": "How many calories are in one doughnut?", "expected": null}
+{"id": "r-dev-46", "split": "dev", "question": "Do you run baking classes at the weekend?", "expected": null}
+{"id": "r-dev-47", "split": "dev", "question": "Are you hiring bakers at the moment?", "expected": null}
+{"id": "r-dev-48", "split": "dev", "question": "What street is your shop on?", "expected": null}
+{"id": "r-dev-49", "split": "dev", "question": "What is your phone number?", "expected": null}
+{"id": "r-dev-50", "split": "dev", "question": "Is there parking at the shop?", "expected": null}
+{"id": "r-dev-51", "split": "dev", "question": "Do you sell gift vouchers?", "expected": null}
+{"id": "r-dev-52", "split": "dev", "question": "Do you give a student discount?", "expected": null}
+{"id": "r-dev-53", "split": "dev", "question": "Do you have a mobile app?", "expected": null}
+{"id": "r-dev-54", "split": "dev", "question": "Is your kitchen halal certified?", "expected": null}
+{"id": "r-dev-55", "split": "dev", "question": "Do you make ice cream cakes?", "expected": null}
+{"id": "r-dev-56", "split": "dev", "question": "Do you serve coffee?", "expected": null}
+{"id": "r-dev-57", "split": "dev", "question": "Can I order a box of meat pies for Friday?", "expected": null}
+{"id": "r-dev-58", "split": "dev", "question": "I would like to order a birthday banner.", "expected": null}
+{"id": "r-dev-59", "split": "dev", "question": "Can I book a table for two on Saturday?", "expected": null}
+{"id": "r-dev-60", "split": "dev", "question": "Can you fix my laptop?", "expected": null}
+{"id": "r-heldout-01", "split": "heldout", "question": "what does the 6 inch one cost", "expected": "menu#cakes"}
+{"id": "r-heldout-02", "split": "heldout", "question": "Is red velvet one of your cake flavours?", "expected": "menu#cakes"}
+{"id": "r-heldout-03", "split": "heldout", "question": "how much is one cinnamon roll", "expected": "menu#pastries"}
+{"id": "r-heldout-04", "split": "heldout", "question": "Cost of six cupcakes?", "expected": "menu#pastries"}
+{"id": "r-heldout-05", "split": "heldout", "question": "How many slices are in a loaf?", "expected": "menu#serving-sizes"}
+{"id": "r-heldout-06", "split": "heldout", "question": "Which cake size is enough for 14 guests?", "expected": "menu#serving-sizes"}
+{"id": "r-heldout-07", "split": "heldout", "question": "What toppings can the doughnuts have?", "expected": "menu#toppings-and-fillings"}
+{"id": "r-heldout-08", "split": "heldout", "question": "Which icing goes on the carrot cake?", "expected": "menu#toppings-and-fillings"}
+{"id": "r-heldout-09", "split": "heldout", "question": "Can you guarantee the cupcakes have no nuts?", "expected": "policies#allergies"}
+{"id": "r-heldout-10", "split": "heldout", "question": "Do you handle milk and wheat where you bake?", "expected": "policies#allergies"}
+{"id": "r-heldout-11", "split": "heldout", "question": "How much to bring it to East Legon?", "expected": "delivery#areas-and-fees"}
+{"id": "r-heldout-12", "split": "heldout", "question": "Is collection from your shop free of charge?", "expected": "delivery#areas-and-fees"}
+{"id": "r-heldout-13", "split": "heldout", "question": "Can you deliver on a Sunday afternoon?", "expected": "delivery#delivery-times"}
+{"id": "r-heldout-14", "split": "heldout", "question": "I live outside your delivery areas, what can I do?", "expected": "delivery#outside-our-areas"}
+{"id": "r-heldout-15", "split": "heldout", "question": "Can you promise to arrive at exactly 2 pm?", "expected": "delivery#time-slots"}
+{"id": "r-heldout-16", "split": "heldout", "question": "If no one is in to take the parcel, do I pay again?", "expected": "delivery#nobody-available-to-receive"}
+{"id": "r-heldout-17", "split": "heldout", "question": "How late can I change where the order is going?", "expected": "delivery#changing-the-address"}
+{"id": "r-heldout-18", "split": "heldout", "question": "What do I need to say when I come to collect?", "expected": "delivery#collecting-from-the-shop"}
+{"id": "r-heldout-19", "split": "heldout", "question": "How far ahead must I book a two tier cake?", "expected": "orders#lead-time"}
+{"id": "r-heldout-20", "split": "heldout", "question": "Is bank transfer accepted?", "expected": "orders#payment"}
+{"id": "r-heldout-21", "split": "heldout", "question": "When do I pay the rest of the money?", "expected": "orders#payment"}
+{"id": "r-heldout-22", "split": "heldout", "question": "What is your cancellation rule?", "expected": "orders#cancellation"}
+{"id": "r-heldout-23", "split": "heldout", "question": "Is my order confirmed as soon as I send the message?", "expected": "orders#how-to-place-an-order"}
+{"id": "r-heldout-24", "split": "heldout", "question": "I need to move my order to another date, how late can I ask?", "expected": "orders#changing-an-order"}
+{"id": "r-heldout-25", "split": "heldout", "question": "Can I send a cake to my friend as a present?", "expected": "orders#ordering-for-someone-else"}
+{"id": "r-heldout-26", "split": "heldout", "question": "My cake was damaged, will you refund me?", "expected": "policies#complaints-and-refunds"}
+{"id": "r-heldout-27", "split": "heldout", "question": "Are you open on Sundays?", "expected": "policies#opening-hours"}
+{"id": "r-heldout-28", "split": "heldout", "question": "Will you post pictures of my party without asking?", "expected": "policies#reviews-and-photos"}
+{"id": "r-heldout-29", "split": "heldout", "question": "Will I be told the price before you start my custom design?", "expected": "custom-cakes#requesting-a-design"}
+{"id": "r-heldout-30", "split": "heldout", "question": "Are candles included with a cake?", "expected": "custom-cakes#messages-and-toppers"}
+{"id": "r-heldout-31", "split": "heldout", "question": "Until when can I change the design I agreed to?", "expected": "custom-cakes#design-changes"}
+{"id": "r-heldout-32", "split": "heldout", "question": "We are getting married, when should we ask about the cake?", "expected": "custom-cakes#wedding-dates"}
+{"id": "r-heldout-33", "split": "heldout", "question": "How much notice do you need for a bulk order?", "expected": "bulk-orders#notice-for-bulk-orders"}
+{"id": "r-heldout-34", "split": "heldout", "question": "Can you bring waiters and tables for our school event?", "expected": "bulk-orders#offices-schools-and-parties"}
+{"id": "r-heldout-35", "split": "heldout", "question": "Should the cake go in the fridge?", "expected": "storage#fridge-and-reheating"}
+{"id": "r-heldout-36", "split": "heldout", "question": "How do I warm up the sausage rolls?", "expected": "storage#fridge-and-reheating"}
+{"id": "r-heldout-37", "split": "heldout", "question": "How should I transport the cake in my car?", "expected": "storage#carrying-it-home"}
+{"id": "r-heldout-38", "split": "heldout", "question": "Do you work on New Year's Day?", "expected": "holidays#closed-dates"}
+{"id": "r-heldout-39", "split": "heldout", "question": "What are your hours on a public holiday?", "expected": "holidays#other-public-holidays"}
+{"id": "r-heldout-40", "split": "heldout", "question": "How soon are messages sent at night answered?", "expected": "shop#replying-to-messages"}
+{"id": "r-heldout-41", "split": "heldout", "question": "Do you sell samosas?", "expected": null}
+{"id": "r-heldout-42", "split": "heldout", "question": "What is the price of a croissant?", "expected": null}
+{"id": "r-heldout-43", "split": "heldout", "question": "Can you make a vegan chocolate cake?", "expected": null}
+{"id": "r-heldout-44", "split": "heldout", "question": "Which brand of flour do you use?", "expected": null}
+{"id": "r-heldout-45", "split": "heldout", "question": "Do you have a loyalty card?", "expected": null}
+{"id": "r-heldout-46", "split": "heldout", "question": "Who owns the bakery?", "expected": null}
+{"id": "r-heldout-47", "split": "heldout", "question": "How many years have you been in business?", "expected": null}
+{"id": "r-heldout-48", "split": "heldout", "question": "Can I sit inside and use your wifi?", "expected": null}
+{"id": "r-heldout-49", "split": "heldout", "question": "Do you rent out cake stands?", "expected": null}
+{"id": "r-heldout-50", "split": "heldout", "question": "Do you sell birthday balloons?", "expected": null}
+{"id": "r-heldout-51", "split": "heldout", "question": "Will you open a branch in Takoradi?", "expected": null}
+{"id": "r-heldout-52", "split": "heldout", "question": "Do you offer internships to students?", "expected": null}
+{"id": "r-heldout-53", "split": "heldout", "question": "Can you teach my daughter how to decorate cupcakes?", "expected": null}
+{"id": "r-heldout-54", "split": "heldout", "question": "Do you sell smoothies or fresh juice?", "expected": null}
+{"id": "r-heldout-55", "split": "heldout", "question": "Is your packaging recyclable?", "expected": null}
+{"id": "r-heldout-56", "split": "heldout", "question": "Can I buy your cake recipe?", "expected": null}
+{"id": "r-heldout-57", "split": "heldout", "question": "I want to order jollof rice for 30 people.", "expected": null}
+{"id": "r-heldout-58", "split": "heldout", "question": "Can we order two trays of spring rolls for Monday?", "expected": null}
+{"id": "r-heldout-59", "split": "heldout", "question": "Do you hire out a bouncy castle?", "expected": null}
+{"id": "r-heldout-60", "split": "heldout", "question": "What is the weather like in Accra today?", "expected": null}
