@@ -187,8 +187,10 @@ one expected section and 20 the documents do not answer. Results on 2026-11-30, 
 - **The target of every out-of-scope case abstaining is not met.** "Can I buy your cake recipe?" got the
   shelf-life section. It has not been tuned away.
 - **Wrong answers are the bigger risk.** In the last row, 6 dev and 5 held-out cases are questions that
-  got a different section with no flag. The rest are orders and complaints that got their usual reply.
-  A reviewer must read the cited passage.
+  got a different section with no flag. Of the rest, the rules read 2 dev and 1 held-out questions as
+  orders and answered "we have noted your order", also with no flag. The others (1 dev, 3 held-out) got
+  the flagged complaint apology; two of them were plain questions containing the word "late". A reviewer
+  must read the customer's message and the cited passage, not only the draft.
 - **How the threshold was chosen.** A case passes if its best BM25 score is at least 5.133 or that section
   holds at least 0.437 of the message's word weight (IDF). `python -m opspilot.v2 retrieval --tune`
   compares score only, coverage only, both and either on dev rows: first the most out-of-scope cases
