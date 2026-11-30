@@ -87,6 +87,7 @@ class ThreadSummary(BaseModel):
     urgency: str | None
     handoff_reasons: list[str]
     abstained: bool | None
+    abstain_reason: str | None
 
 
 class ThreadList(BaseModel):
@@ -188,6 +189,7 @@ class Run(BaseModel):
     draft: str
     citations: list[str]
     abstained: bool
+    abstain_reason: str | None
     handoff_reasons: list[str]
     latency_ms: float
     input_tokens: int
@@ -225,6 +227,43 @@ class AuditEvent(BaseModel):
     actor: str
     action: str
     detail: dict[str, Any]
+
+
+class Section(BaseModel):
+    id: str
+    slug: str
+    text: str
+
+
+class Document(BaseModel):
+    document: str
+    sections: list[Section]
+
+
+class Knowledge(BaseModel):
+    version: str
+    section_count: int
+    documents: list[Document]
+
+
+class KnowledgeGap(BaseModel):
+    id: int
+    thread_id: int
+    run_id: int
+    message_id: int
+    question: str
+    intent: str | None
+    reason: str
+    detail: str
+    knowledge_version: str
+    created_at: str
+
+
+class KnowledgeGapList(BaseModel):
+    gaps: list[KnowledgeGap]
+    total: int
+    limit: int
+    offset: int
 
 
 # ---------------------------------------------------------------------- body size limit
@@ -280,7 +319,7 @@ def create_app(settings: Settings | None = None, service: InboxService | None = 
     settings = settings or Settings.from_env()
     service = service or InboxService(settings)
     app = FastAPI(
-        title="OpsPilot inbox API", version="2.0.0-phase1",
+        title="OpsPilot inbox API", version="2.0.0-phase2",
         description="Customer conversations with cited drafts. A person approves every reply; nothing is sent.",
         docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
     app.state.service = service
@@ -402,6 +441,17 @@ def create_app(settings: Settings | None = None, service: InboxService | None = 
         delivery = ("not sent: the reply was rejected" if data.action == "reject"
                     else "simulated: the reply was added to the thread; nothing was sent")
         return {**result, "delivery": delivery}
+
+    @app.get("/api/knowledge", response_model=Knowledge)
+    def knowledge(ws: Reader):
+        return service.knowledge()
+
+    @app.get("/api/knowledge-gaps", response_model=KnowledgeGapList)
+    def knowledge_gaps(ws: Reader,
+                       reason: Annotated[str | None, Query(max_length=50)] = None,
+                       limit_: Annotated[int, Query(alias="limit", ge=1, le=200)] = 50,
+                       offset: Annotated[int, Query(ge=0, le=100_000)] = 0):
+        return service.store.knowledge_gaps(ws, reason, limit_, offset)
 
     @app.get("/api/audit", response_model=list[AuditEvent])
     def audit(ws: Reader, limit_: Annotated[int, Query(alias="limit", ge=1, le=1000)] = 200,

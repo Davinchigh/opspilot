@@ -1,4 +1,5 @@
-"""Storage for the v2 inbox: customers, orders, threads, messages, runs, decisions and an audit log.
+"""Storage for the v2 inbox: customers, orders, threads, messages, runs, decisions, knowledge gaps
+and an audit log.
 
 SQLite locally, Postgres when hosted, using the same SQL subset as version 1 ("?" placeholders,
 RETURNING, ON CONFLICT, text timestamps, 0/1 integers for booleans). Every query names the
@@ -16,7 +17,9 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
+from ..guardrails import mask_pii
 from ..store import Conflict, NotFound, _Postgres, now
+from .grounding import NOT_A_GAP
 
 SCHEMA = [
     """CREATE TABLE IF NOT EXISTS workspaces(
@@ -50,7 +53,16 @@ SCHEMA = [
       draft TEXT NOT NULL, citations TEXT NOT NULL, abstained INTEGER NOT NULL,
       handoff_reasons TEXT NOT NULL, latency_ms DOUBLE PRECISION NOT NULL,
       input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL,
-      cost_usd DOUBLE PRECISION NOT NULL, created_at TEXT NOT NULL)""",
+      cost_usd DOUBLE PRECISION NOT NULL, created_at TEXT NOT NULL, abstain_reason TEXT)""",
+    # One row each time the flow abstained for want of a documented answer: the queue of things to
+    # write down. The question is stored with phone numbers and emails masked.
+    """CREATE TABLE IF NOT EXISTS knowledge_gaps(
+      id {id}, workspace TEXT NOT NULL,
+      thread_id BIGINT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+      run_id BIGINT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+      message_id BIGINT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+      question TEXT NOT NULL, intent TEXT, reason TEXT NOT NULL, detail TEXT NOT NULL,
+      knowledge_version TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(workspace, run_id))""",
     """CREATE TABLE IF NOT EXISTS decisions(
       id {id}, workspace TEXT NOT NULL,
       thread_id BIGINT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
@@ -72,10 +84,11 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS runs_ws_thread ON runs(workspace, thread_id, id)",
     "CREATE INDEX IF NOT EXISTS decisions_ws_thread ON decisions(workspace, thread_id)",
     "CREATE INDEX IF NOT EXISTS audit_ws ON audit_events(workspace, id)",
+    "CREATE INDEX IF NOT EXISTS gaps_ws ON knowledge_gaps(workspace, id)",
     "CREATE INDEX IF NOT EXISTS workspaces_created ON workspaces(created_at)",
 ]
 # Children before parents, so foreign keys never block a delete.
-TABLES = ("decisions", "runs", "messages", "orders", "threads", "customers", "audit_events")
+TABLES = ("knowledge_gaps", "decisions", "runs", "messages", "orders", "threads", "customers", "audit_events")
 OPEN = ("needs_reply", "handoff")
 STATUSES = ("needs_reply", "handoff", "replied", "rejected")
 CSV_COLUMNS = ("created_at", "thread_id", "customer", "actor", "action", "detail")
@@ -124,6 +137,14 @@ class InboxStore:
             for statement in SCHEMA:
                 db.execute(statement.format(
                     id="BIGSERIAL PRIMARY KEY" if database_url else "INTEGER PRIMARY KEY AUTOINCREMENT"))
+            self._upgrade(db)
+
+    def _upgrade(self, db) -> None:
+        """Add columns that a database made by an earlier phase does not have yet."""
+        if self.url:
+            db.execute("ALTER TABLE runs ADD COLUMN IF NOT EXISTS abstain_reason TEXT")
+        elif "abstain_reason" not in {r["name"] for r in db.execute("PRAGMA table_info(runs)").fetchall()}:
+            db.execute("ALTER TABLE runs ADD COLUMN abstain_reason TEXT")
 
     # ---------------------------------------------------------------- connections
     def _postgres(self):
@@ -229,6 +250,8 @@ class InboxStore:
                     if m.get("run"):
                         run_id = self._insert(db, "runs", self._run_row(
                             workspace, thread_id, message_id, m["run"], m["created_at"]))
+                        self._gap(db, workspace, thread_id, run_id, message_id, m["body"], m["run"],
+                                  m["created_at"])
                         db.execute("UPDATE threads SET latest_run_id=? WHERE id=? AND workspace=?",
                                    (run_id, thread_id, workspace))
                         decision = m.get("decision")
@@ -289,7 +312,7 @@ class InboxStore:
             rows = db.execute(
                 f"SELECT t.id,t.channel,t.status,t.customer_id,c.name AS customer_name,"
                 f"t.last_customer_message_at,t.due_at,t.latest_run_id,t.updated_at,"
-                f"r.triage,r.handoff_reasons,r.abstained,"
+                f"r.triage,r.handoff_reasons,r.abstained,r.abstain_reason,"
                 f"(SELECT m.body FROM messages m WHERE m.workspace=t.workspace AND m.thread_id=t.id "
                 f" AND m.direction='in' ORDER BY m.id DESC LIMIT 1) AS preview "
                 f"FROM threads t JOIN customers c ON c.id=t.customer_id AND c.workspace=t.workspace "
@@ -313,6 +336,7 @@ class InboxStore:
                 "intent": triage.get("intent"), "urgency": triage.get("urgency"),
                 "handoff_reasons": json.loads(reasons) if reasons else [],
                 "abstained": bool(item["abstained"]) if item["abstained"] is not None else None,
+                "abstain_reason": item["abstain_reason"],
             })
         return {"threads": threads, "total": total, "limit": limit, "offset": offset}
 
@@ -402,8 +426,33 @@ class InboxStore:
             "citations": json.dumps(run["citations"]), "abstained": int(run["abstained"]),
             "handoff_reasons": json.dumps(run["handoff_reasons"]), "latency_ms": run["latency_ms"],
             "input_tokens": run["input_tokens"], "output_tokens": run["output_tokens"],
-            "cost_usd": run["cost_usd"], "created_at": at,
+            "cost_usd": run["cost_usd"], "created_at": at, "abstain_reason": run["abstain_reason"],
         }
+
+    def _gap(self, db, workspace, thread_id, run_id, message_id, question, run: dict, at: str) -> None:
+        """Record a knowledge gap, in the same transaction as the run that abstained."""
+        reason = run["abstain_reason"]
+        if not reason or reason in NOT_A_GAP:
+            return
+        self._insert(db, "knowledge_gaps", {
+            "workspace": workspace, "thread_id": thread_id, "run_id": run_id, "message_id": message_id,
+            "question": mask_pii(question), "intent": run["triage"].get("intent"), "reason": reason,
+            "detail": mask_pii(run["abstain_detail"] or ""),
+            "knowledge_version": run["knowledge_version"], "created_at": at})
+
+    def knowledge_gaps(self, workspace: str, reason: str | None = None, limit: int = 50,
+                       offset: int = 0) -> dict:
+        """This workspace's knowledge gaps, newest first."""
+        clause, args = "workspace=?", [workspace]
+        if reason:
+            clause, args = clause + " AND reason=?", args + [reason]
+        with self._db() as db:
+            total = db.execute(f"SELECT COUNT(*) AS n FROM knowledge_gaps WHERE {clause}",
+                               args).fetchone()["n"]
+            rows = db.execute(f"SELECT * FROM knowledge_gaps WHERE {clause} "
+                              "ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+                              [*args, limit, offset]).fetchall()
+        return {"gaps": [self._plain(r) for r in rows], "total": total, "limit": limit, "offset": offset}
 
     def add_inbound(self, workspace: str, *, body: str, channel: str, run: dict, due_at: str,
                     external_id: str | None = None, thread_id: int | None = None,
@@ -442,6 +491,7 @@ class InboxStore:
                     "workspace": workspace, "thread_id": thread_id, "direction": "in", "body": body,
                     "author": name, "external_id": external_id, "origin": "api", "created_at": at})
                 run_id = self._insert(db, "runs", self._run_row(workspace, thread_id, message_id, run, at))
+                self._gap(db, workspace, thread_id, run_id, message_id, body, run, at)
                 status = "handoff" if run["handoff_reasons"] else "needs_reply"
                 # A new message reopens the thread and replaces any undecided draft.
                 db.execute("UPDATE threads SET status=?,last_customer_message_at=?,due_at=?,latest_run_id=?,"
@@ -451,7 +501,9 @@ class InboxStore:
                             {"message_id": message_id, "channel": channel, "external_id": external_id}, at)
                 self._event(db, workspace, thread_id, "pipeline", "run_created",
                             {"run_id": run_id, "engine": run["engine"], "status": status,
-                             "handoff_reasons": run["handoff_reasons"], "abstained": run["abstained"]}, at)
+                             "handoff_reasons": run["handoff_reasons"], "abstained": run["abstained"],
+                             "abstain_reason": run["abstain_reason"],
+                             "knowledge_version": run["knowledge_version"]}, at)
         except self._unique_errors:
             # The same webhook arrived twice at once: return the first message.
             existing = self.find_message(workspace, external_id) if external_id else None

@@ -1,7 +1,7 @@
 """The v2 service: runs the existing pipeline on a customer message and records the run.
 
-Reuses pipeline.py (which calls rules.py, guardrails.py and retrieval.py) unchanged. Standard library
-only, so it can be used without FastAPI.
+Reuses pipeline.py (which calls rules.py, guardrails.py and retrieval.py) unchanged, then applies the
+abstention checks in grounding.py. Standard library only, so it can be used without FastAPI.
 """
 import hashlib
 import os
@@ -12,8 +12,9 @@ from datetime import datetime, timezone
 from .. import pipeline as pipeline_module
 from ..config import ROOT, Settings
 from ..pipeline import Pipeline
+from ..retrieval import Index
 from ..store import Conflict, NotFound
-from . import seed
+from . import grounding, seed
 from .store import InboxStore, iso
 
 MAX_MESSAGE = 4000
@@ -33,6 +34,12 @@ def version_label(*parts: str) -> str:
     return hashlib.sha256("\n\0".join(parts).encode()).hexdigest()[:12]
 
 
+def knowledge_label(index: Index) -> str:
+    """A label derived only from section ids and texts: the same documents give the same label on
+    any machine and in any file order, and any change to a section gives a new one."""
+    return "k-" + version_label(*sorted(f"{c.id}\n{c.text}" for c in index.chunks))
+
+
 class InboxService:
     def __init__(self, settings: Settings, pipeline: Pipeline | None = None, db_path: str | None = None,
                  max_workspaces: int | None = None):
@@ -48,16 +55,28 @@ class InboxService:
         self._purge_lock = threading.Lock()
         # Labels, not tables: a hash of the prompts and of the documents the run used.
         self.prompt_version = "p-" + version_label(pipeline_module.TRIAGE_PROMPT, pipeline_module.DRAFT_PROMPT)
-        self.knowledge_version = "k-" + version_label(
-            *(f"{c.id}\n{c.text}" for c in self.pipeline.index.chunks))
+        self.knowledge_version = knowledge_label(self.pipeline.index)
 
     @property
     def engine(self) -> str:
         return "openai" if self.pipeline.client else "offline"
 
+    def knowledge(self) -> dict:
+        """The documents and sections behind the current version label."""
+        documents: dict[str, list] = {}
+        for chunk in self.pipeline.index.chunks:
+            name, _, slug = chunk.id.partition("#")
+            documents.setdefault(name, []).append({"id": chunk.id, "slug": slug, "text": chunk.text})
+        return {
+            "version": self.knowledge_version,
+            "section_count": len(self.pipeline.index.chunks),
+            "documents": [{"document": name, "sections": sections}
+                          for name, sections in sorted(documents.items())],
+        }
+
     def run(self, message: str) -> dict:
-        """Run the pipeline and shape its result as a row for the runs table."""
-        result = self.pipeline.run(message)
+        """Run the pipeline, apply the abstention checks and shape a row for the runs table."""
+        result = grounding.apply(self.pipeline.index, message, self.pipeline.run(message))
         metrics = result["metrics"]
         return {
             "engine": metrics["provider"],
@@ -68,8 +87,11 @@ class InboxService:
             "passages": result["sources"],
             "draft": result["draft"],
             "citations": result["citations"],
-            # Phase 1 definition: the draft cites no passage, so it is not grounded in the documents.
-            "abstained": not result["citations"],
+            # True when grounding.py replaced the draft with the holding reply; the reason says why.
+            # (Phase 1 rows used it for "the draft cites nothing" and have no reason.)
+            "abstained": result["abstained"],
+            "abstain_reason": result["abstain_reason"],
+            "abstain_detail": result["abstain_detail"],
             # Rules decide handoff; any flag means a person must look closely before approving.
             "handoff_reasons": result["flags"],
             "latency_ms": metrics["latency_ms"],

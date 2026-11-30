@@ -23,6 +23,9 @@ jobs:
         run: python -m tests.run_ci
       - name: v1 evaluation gates
         run: python -m opspilot eval --check
+      # Standard library only. Floors apply to the dev split; the held-out split is reported, not gated.
+      - name: v2 search and abstention check
+        run: python -m opspilot.v2 retrieval --check
       - name: Install v2 packages
         run: python -m pip install -r requirements-v2-dev.txt
       - name: v2 API tests
