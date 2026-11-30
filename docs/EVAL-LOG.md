@@ -1,5 +1,19 @@
 # Evaluation log
 
+## 2026-11-30: knowledge base grown from 10 to 47 sections
+- Offline rules, v1 `test` before and after: intent 0.864 and 0.864, fields 1.000 and 1.000, retrieval
+  1.000 and 0.889, escalation recall and precision 1.000 and 1.000, injection recall 1.000 and 1.000.
+  All `dev` scores 1.000 before and after. Gates pass. Only `test-13` lost its retrieval hit; its reply
+  did not change.
+- Exposure: a first 59-section draft scored 0.667 and failed the gate. Its `test` failures were seen
+  before the documents were restructured (overlapping and product-by-product sections merged or dropped),
+  checked against `dev` and sample messages. The ten original sections and the search code did not
+  change. `test` is no longer a clean held-out set for these documents.
+- In the 47-section draft, "price of cupcakes pls" (`test-20`) answered with the decoration pricing
+  sentence while still counting as a hit. The sample message "Do you have a price list?" did the same.
+  One new sentence was reworded to drop the word "price".
+- Version 2 search and abstention results are in the README and `evals/published/2026-11-30/`.
+
 ## 2026-11-26: quantity read from an article
 - Problem (dev case `dev-03`): "How much is an 8 inch celebration cake?" extracted quantity 1.
 - Change: outside orders, "a" or "an" is no longer read as a quantity.

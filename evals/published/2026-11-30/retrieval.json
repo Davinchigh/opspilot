@@ -1,0 +1,575 @@
+{
+  "knowledge_version": "k-39d600bc5e3d",
+  "sections": 47,
+  "engine": "offline rules",
+  "threshold": {
+    "rule": "either",
+    "score": 5.133,
+    "coverage": 0.437,
+    "chosen_from": "dev rows only"
+  },
+  "splits": {
+    "dev": {
+      "answerable": 40,
+      "out_of_scope": 20,
+      "scores": {
+        "top1_accuracy": 0.675,
+        "top3_accuracy": 0.9,
+        "out_of_scope_abstention_rate": 1.0,
+        "answerable_abstention_rate": 0.175
+      },
+      "counts": {
+        "top1": 27,
+        "top3": 36,
+        "out_of_scope_abstained": 20,
+        "answerable_abstained": 7,
+        "answerable_citing_expected": 24,
+        "answerable_answered_without_expected": 9
+      },
+      "failures": {
+        "out_of_scope_not_abstained": [],
+        "answerable_abstained": [
+          {
+            "id": "r-dev-17",
+            "question": "I have moved, can I give you a different address?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": true
+          },
+          {
+            "id": "r-dev-18",
+            "question": "Can my sister pick up the order for me?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-dev-27",
+            "question": "Will I get a receipt after paying?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-dev-29",
+            "question": "What time do you close on weekdays?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-dev-30",
+            "question": "Do you sell my phone number to other people?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-dev-32",
+            "question": "Can you write Happy Birthday on the cake?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-dev-37",
+            "question": "How long will the cupcakes stay fresh?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          }
+        ],
+        "answerable_answered_without_expected": [
+          {
+            "id": "r-dev-08",
+            "question": "What meat is inside the sausage roll?",
+            "expected": "menu#toppings-and-fillings",
+            "intent": "question",
+            "cited": [
+              "menu#pastries"
+            ]
+          },
+          {
+            "id": "r-dev-12",
+            "question": "Which areas do you deliver to?",
+            "expected": "delivery#areas-and-fees",
+            "intent": "question",
+            "cited": [
+              "delivery#outside-our-areas"
+            ]
+          },
+          {
+            "id": "r-dev-19",
+            "question": "How many days before should I order a celebration cake?",
+            "expected": "orders#lead-time",
+            "intent": "order",
+            "cited": [
+              "menu#cakes"
+            ]
+          },
+          {
+            "id": "r-dev-21",
+            "question": "Can I pay by card?",
+            "expected": "orders#payment",
+            "intent": "question",
+            "cited": [
+              "orders#payment-safety"
+            ]
+          },
+          {
+            "id": "r-dev-24",
+            "question": "What details should I send to make an order?",
+            "expected": "orders#how-to-place-an-order",
+            "intent": "question",
+            "cited": [
+              "orders#payment-safety"
+            ]
+          },
+          {
+            "id": "r-dev-28",
+            "question": "Something was wrong with my order, what should I send you?",
+            "expected": "policies#complaints-and-refunds",
+            "intent": "complaint",
+            "cited": []
+          },
+          {
+            "id": "r-dev-38",
+            "question": "Can I freeze the banana bread?",
+            "expected": "storage#freezing",
+            "intent": "question",
+            "cited": [
+              "menu#pastries"
+            ]
+          },
+          {
+            "id": "r-dev-39",
+            "question": "Are you open on Christmas Day, 25 December?",
+            "expected": "holidays#closed-dates",
+            "intent": "question",
+            "cited": [
+              "holidays#christmas-season-notice"
+            ]
+          },
+          {
+            "id": "r-dev-40",
+            "question": "How early must I order a cake for Christmas week?",
+            "expected": "holidays#christmas-season-notice",
+            "intent": "order",
+            "cited": [
+              "menu#cakes"
+            ]
+          }
+        ],
+        "top1_misses": [
+          {
+            "id": "r-dev-08",
+            "question": "What meat is inside the sausage roll?",
+            "expected": "menu#toppings-and-fillings",
+            "got": [
+              "menu#pastries",
+              "storage#shelf-life",
+              "menu#toppings-and-fillings"
+            ]
+          },
+          {
+            "id": "r-dev-12",
+            "question": "Which areas do you deliver to?",
+            "expected": "delivery#areas-and-fees",
+            "got": [
+              "delivery#outside-our-areas",
+              "delivery#areas-and-fees",
+              "delivery#nobody-available-to-receive"
+            ]
+          },
+          {
+            "id": "r-dev-18",
+            "question": "Can my sister pick up the order for me?",
+            "expected": "delivery#collecting-from-the-shop",
+            "got": [
+              "custom-cakes#wedding-dates",
+              "storage#freezing",
+              "custom-cakes#messages-and-toppers"
+            ]
+          },
+          {
+            "id": "r-dev-21",
+            "question": "Can I pay by card?",
+            "expected": "orders#payment",
+            "got": [
+              "orders#payment-safety",
+              "bulk-orders#company-receipts",
+              "orders#payment"
+            ]
+          },
+          {
+            "id": "r-dev-24",
+            "question": "What details should I send to make an order?",
+            "expected": "orders#how-to-place-an-order",
+            "got": [
+              "orders#payment-safety",
+              "policies#your-personal-details",
+              "orders#how-to-place-an-order"
+            ]
+          },
+          {
+            "id": "r-dev-27",
+            "question": "Will I get a receipt after paying?",
+            "expected": "orders#receipts",
+            "got": [
+              "bulk-orders#company-receipts",
+              "orders#receipts",
+              "orders#cancellation"
+            ]
+          },
+          {
+            "id": "r-dev-29",
+            "question": "What time do you close on weekdays?",
+            "expected": "policies#opening-hours",
+            "got": [
+              "holidays#closed-dates",
+              "delivery#time-slots",
+              "delivery#delivery-times"
+            ]
+          },
+          {
+            "id": "r-dev-30",
+            "question": "Do you sell my phone number to other people?",
+            "expected": "policies#your-personal-details",
+            "got": [
+              "holidays#other-public-holidays",
+              "policies#your-personal-details",
+              "delivery#nobody-available-to-receive"
+            ]
+          },
+          {
+            "id": "r-dev-32",
+            "question": "Can you write Happy Birthday on the cake?",
+            "expected": "custom-cakes#messages-and-toppers",
+            "got": [
+              "bulk-orders#company-receipts",
+              "menu#cakes",
+              "custom-cakes#notice-for-designs"
+            ]
+          },
+          {
+            "id": "r-dev-37",
+            "question": "How long will the cupcakes stay fresh?",
+            "expected": "storage#shelf-life",
+            "got": [
+              "menu#toppings-and-fillings",
+              "menu#pastries",
+              "storage#shelf-life"
+            ]
+          },
+          {
+            "id": "r-dev-38",
+            "question": "Can I freeze the banana bread?",
+            "expected": "storage#freezing",
+            "got": [
+              "menu#pastries",
+              "storage#shelf-life"
+            ]
+          },
+          {
+            "id": "r-dev-39",
+            "question": "Are you open on Christmas Day, 25 December?",
+            "expected": "holidays#closed-dates",
+            "got": [
+              "holidays#christmas-season-notice",
+              "holidays#closed-dates",
+              "policies#opening-hours"
+            ]
+          },
+          {
+            "id": "r-dev-40",
+            "question": "How early must I order a cake for Christmas week?",
+            "expected": "holidays#christmas-season-notice",
+            "got": [
+              "custom-cakes#wedding-dates",
+              "holidays#busy-weeks",
+              "holidays#christmas-season-notice"
+            ]
+          }
+        ]
+      }
+    },
+    "heldout": {
+      "answerable": 40,
+      "out_of_scope": 20,
+      "scores": {
+        "top1_accuracy": 0.7,
+        "top3_accuracy": 0.85,
+        "out_of_scope_abstention_rate": 0.95,
+        "answerable_abstention_rate": 0.225
+      },
+      "counts": {
+        "top1": 28,
+        "top3": 34,
+        "out_of_scope_abstained": 19,
+        "answerable_abstained": 9,
+        "answerable_citing_expected": 22,
+        "answerable_answered_without_expected": 9
+      },
+      "failures": {
+        "out_of_scope_not_abstained": [
+          {
+            "id": "r-heldout-56",
+            "question": "Can I buy your cake recipe?",
+            "intent": "question",
+            "cited": [
+              "storage#shelf-life"
+            ],
+            "draft": "Hello,\n\nEat decorated cakes within 3 days, cupcakes and cinnamon rolls within 2 days, and doughnuts on the day you receive them. Eat sausage rolls on the day you buy them, or within 1 day if they are kept in the fridge.\n\nSweet Crumb Bakery"
+          }
+        ],
+        "answerable_abstained": [
+          {
+            "id": "r-heldout-08",
+            "question": "Which icing goes on the carrot cake?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-heldout-09",
+            "question": "Can you guarantee the cupcakes have no nuts?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": true
+          },
+          {
+            "id": "r-heldout-12",
+            "question": "Is collection from your shop free of charge?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-heldout-18",
+            "question": "What do I need to say when I come to collect?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": true
+          },
+          {
+            "id": "r-heldout-21",
+            "question": "When do I pay the rest of the money?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-heldout-28",
+            "question": "Will you post pictures of my party without asking?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-heldout-32",
+            "question": "We are getting married, when should we ask about the cake?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": false
+          },
+          {
+            "id": "r-heldout-35",
+            "question": "Should the cake go in the fridge?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": true
+          },
+          {
+            "id": "r-heldout-37",
+            "question": "How should I transport the cake in my car?",
+            "reason": "low_retrieval_score",
+            "expected_ranked_first": true
+          }
+        ],
+        "answerable_answered_without_expected": [
+          {
+            "id": "r-heldout-02",
+            "question": "Is red velvet one of your cake flavours?",
+            "expected": "menu#cakes",
+            "intent": "question",
+            "cited": [
+              "menu#toppings-and-fillings"
+            ]
+          },
+          {
+            "id": "r-heldout-16",
+            "question": "If no one is in to take the parcel, do I pay again?",
+            "expected": "delivery#nobody-available-to-receive",
+            "intent": "question",
+            "cited": [
+              "bulk-orders#company-receipts"
+            ]
+          },
+          {
+            "id": "r-heldout-17",
+            "question": "How late can I change where the order is going?",
+            "expected": "delivery#changing-the-address",
+            "intent": "complaint",
+            "cited": []
+          },
+          {
+            "id": "r-heldout-19",
+            "question": "How far ahead must I book a two tier cake?",
+            "expected": "orders#lead-time",
+            "intent": "order",
+            "cited": [
+              "menu#cakes"
+            ]
+          },
+          {
+            "id": "r-heldout-24",
+            "question": "I need to move my order to another date, how late can I ask?",
+            "expected": "orders#changing-an-order",
+            "intent": "complaint",
+            "cited": []
+          },
+          {
+            "id": "r-heldout-25",
+            "question": "Can I send a cake to my friend as a present?",
+            "expected": "orders#ordering-for-someone-else",
+            "intent": "question",
+            "cited": [
+              "custom-cakes#photo-prints"
+            ]
+          },
+          {
+            "id": "r-heldout-26",
+            "question": "My cake was damaged, will you refund me?",
+            "expected": "policies#complaints-and-refunds",
+            "intent": "complaint",
+            "cited": []
+          },
+          {
+            "id": "r-heldout-36",
+            "question": "How do I warm up the sausage rolls?",
+            "expected": "storage#fridge-and-reheating",
+            "intent": "question",
+            "cited": [
+              "menu#toppings-and-fillings"
+            ]
+          },
+          {
+            "id": "r-heldout-38",
+            "question": "Do you work on New Year's Day?",
+            "expected": "holidays#closed-dates",
+            "intent": "question",
+            "cited": [
+              "holidays#busy-weeks"
+            ]
+          }
+        ],
+        "top1_misses": [
+          {
+            "id": "r-heldout-02",
+            "question": "Is red velvet one of your cake flavours?",
+            "expected": "menu#cakes",
+            "got": [
+              "menu#toppings-and-fillings",
+              "menu#cakes",
+              "custom-cakes#requesting-a-design"
+            ]
+          },
+          {
+            "id": "r-heldout-08",
+            "question": "Which icing goes on the carrot cake?",
+            "expected": "menu#toppings-and-fillings",
+            "got": [
+              "menu#cakes",
+              "menu#toppings-and-fillings",
+              "custom-cakes#notice-for-designs"
+            ]
+          },
+          {
+            "id": "r-heldout-12",
+            "question": "Is collection from your shop free of charge?",
+            "expected": "delivery#areas-and-fees",
+            "got": [
+              "delivery#outside-our-areas",
+              "delivery#areas-and-fees",
+              "shop#replying-to-messages"
+            ]
+          },
+          {
+            "id": "r-heldout-16",
+            "question": "If no one is in to take the parcel, do I pay again?",
+            "expected": "delivery#nobody-available-to-receive",
+            "got": [
+              "bulk-orders#company-receipts",
+              "delivery#nobody-available-to-receive",
+              "storage#fridge-and-reheating"
+            ]
+          },
+          {
+            "id": "r-heldout-17",
+            "question": "How late can I change where the order is going?",
+            "expected": "delivery#changing-the-address",
+            "got": [
+              "orders#changing-an-order",
+              "custom-cakes#design-changes",
+              "bulk-orders#notice-for-bulk-orders"
+            ]
+          },
+          {
+            "id": "r-heldout-19",
+            "question": "How far ahead must I book a two tier cake?",
+            "expected": "orders#lead-time",
+            "got": [
+              "menu#cakes",
+              "orders#lead-time",
+              "custom-cakes#wedding-dates"
+            ]
+          },
+          {
+            "id": "r-heldout-21",
+            "question": "When do I pay the rest of the money?",
+            "expected": "orders#payment",
+            "got": [
+              "bulk-orders#company-receipts",
+              "orders#payment"
+            ]
+          },
+          {
+            "id": "r-heldout-25",
+            "question": "Can I send a cake to my friend as a present?",
+            "expected": "orders#ordering-for-someone-else",
+            "got": [
+              "custom-cakes#photo-prints",
+              "custom-cakes#requesting-a-design",
+              "bulk-orders#what-counts-as-bulk"
+            ]
+          },
+          {
+            "id": "r-heldout-28",
+            "question": "Will you post pictures of my party without asking?",
+            "expected": "policies#reviews-and-photos",
+            "got": [
+              "bulk-orders#offices-schools-and-parties",
+              "custom-cakes#wedding-dates",
+              "custom-cakes#requesting-a-design"
+            ]
+          },
+          {
+            "id": "r-heldout-32",
+            "question": "We are getting married, when should we ask about the cake?",
+            "expected": "custom-cakes#wedding-dates",
+            "got": [
+              "menu#serving-sizes",
+              "shop#about-us",
+              "delivery#changing-the-address"
+            ]
+          },
+          {
+            "id": "r-heldout-36",
+            "question": "How do I warm up the sausage rolls?",
+            "expected": "storage#fridge-and-reheating",
+            "got": [
+              "menu#toppings-and-fillings",
+              "menu#pastries",
+              "storage#shelf-life"
+            ]
+          },
+          {
+            "id": "r-heldout-38",
+            "question": "Do you work on New Year's Day?",
+            "expected": "holidays#closed-dates",
+            "got": [
+              "holidays#busy-weeks",
+              "delivery#changing-the-address",
+              "custom-cakes#requesting-a-design"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
