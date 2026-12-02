@@ -9,3 +9,8 @@ node_modules/
 evals/results/
 .n8n/
 .vercel/
+
+# Local AI-assistant config (kept on the dev machine)
+CLAUDE.md
+AGENTS.md
+.mcp.json
