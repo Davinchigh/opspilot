@@ -107,13 +107,12 @@ escalation. Setup and test status: [docs/N8N.md](docs/N8N.md).
 
 ## MCP
 
-[.mcp.json](.mcp.json) registers the server for tools that read that file. Elsewhere, run
-`python -m opspilot mcp` from this folder. Tools: submit a message, list open tickets, read a ticket,
+Run `python -m opspilot mcp` from this folder to start the MCP server. Tools: submit a message, list open tickets, read a ticket,
 search documents. There is no approve tool, by design.
 
 ## Continue working on it
 
-[ROADMAP.md](ROADMAP.md) lists the next tasks. [AGENTS.md](AGENTS.md) briefs any coding assistant.
+[ROADMAP.md](ROADMAP.md) lists the next tasks.
 [docs/JOB-PLAYBOOK.md](docs/JOB-PLAYBOOK.md) covers applications and interviews.
 
 ## Limits
@@ -130,3 +129,7 @@ search documents. There is no approve tool, by design.
 - **Any other deployment:** set `OPSPILOT_TOKEN`. It is one shared token, and the rate limit is off unless
   you set `OPSPILOT_RATE_PER_MINUTE`. This is not enough for real customer data.
 - The Dockerfile has not been built yet.
+
+---
+
+Built by [Benedict Frimpong Boateng](https://benedict-frimpong-boateng.vercel.app), with AI coding assistants (Claude Code) helping with parts of the implementation and review. Design decisions, testing and verification are mine.
