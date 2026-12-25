@@ -5,24 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpsPilot — AI drafts, people decide</title>
 <meta name="description" content="An AI operations desk: customer messages are triaged, answered from company documents, safety checked and approved by a person.">
-<meta name="theme-color" content="#010805">
+<meta name="theme-color" content="#06140e">
 <meta property="og:title" content="OpsPilot">
 <meta property="og:description" content="AI drafts the reply. A person decides what gets sent.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="atmosphere" aria-hidden="true"></div>
 <header class="top">
   <a class="brand" href="#desk">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22C5 12 12 5 22 5h5v5c0 10-7 17-17 17H5z"/><path d="M9 23 22 10"/></svg>
     <span>OpsPilot</span>
   </a>
   <nav aria-label="Views">
+    <span class="lens" aria-hidden="true"></span>
     <a href="#desk">Desk</a>
     <a href="#activity">Activity</a>
     <a href="#knowledge">Knowledge</a>
@@ -38,14 +37,16 @@
 
 <main id="main">
   <section id="view-desk" class="view">
-    <div class="headline">
+    <div class="status">
       <h1 id="summary">Opening your desk</h1>
       <p id="subsummary">AI drafts the reply. A person decides what gets sent.</p>
     </div>
     <div class="desk" id="desk">
       <aside class="queue" aria-label="Messages">
         <button class="primary wide" id="new">New customer message <kbd>N</kbd></button>
-        <div class="filters" id="filters" role="group" aria-label="Filter messages"></div>
+        <div class="filters" id="filters" role="group" aria-label="Filter messages">
+          <span class="lens" aria-hidden="true"></span>
+        </div>
         <input type="search" id="find" placeholder="Search messages  /" aria-label="Search messages">
         <ul id="list"></ul>
         <div class="queue-foot">
@@ -53,24 +54,39 @@
         </div>
       </aside>
       <section class="stage" id="stage" aria-live="polite"></section>
-      <aside class="path" id="path" aria-label="How this reply was decided"></aside>
+      <aside class="path" id="path" aria-label="Sources behind this draft"></aside>
     </div>
   </section>
 
   <section id="view-activity" class="view page" hidden>
-    <div class="headline"><h1>Every decision, on record</h1><p>Who did what, and when. Entries are added, never edited.</p></div>
-    <button class="ghost" id="export">Download as CSV</button>
+    <div class="page-head">
+      <div>
+        <h1>Activity</h1>
+        <p>Who did what, and when. Entries are added, never edited.</p>
+      </div>
+      <button class="ghost" id="export">Download as CSV</button>
+    </div>
     <ol class="log" id="log"></ol>
   </section>
 
   <section id="view-knowledge" class="view page" hidden>
-    <div class="headline"><h1>What the drafts are allowed to know</h1><p>Replies may only use these documents. Prices that are not in them get flagged.</p></div>
+    <div class="page-head">
+      <div>
+        <h1>Knowledge</h1>
+        <p>Replies may only use these documents. Prices that are not in them get flagged.</p>
+      </div>
+    </div>
     <input type="search" id="ask" placeholder="Try: delivery to Tema" aria-label="Search company documents">
     <div class="docs" id="docs"></div>
   </section>
 
   <section id="view-scores" class="view page" hidden>
-    <div class="headline"><h1>How well the baseline does</h1><p>Scored live against labelled messages. The same minimum scores block a release in CI.</p></div>
+    <div class="page-head">
+      <div>
+        <h1>Scores</h1>
+        <p>Scored live against labelled messages. The same minimum scores block a release in CI.</p>
+      </div>
+    </div>
     <div id="scores"></div>
   </section>
 </main>

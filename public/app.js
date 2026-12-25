@@ -13,6 +13,21 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+function svgIcon(path) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  shape.setAttribute('d', path);
+  shape.setAttribute('fill', 'none');
+  shape.setAttribute('stroke', 'currentColor');
+  shape.setAttribute('stroke-width', '2.2');
+  shape.setAttribute('stroke-linecap', 'round');
+  shape.setAttribute('stroke-linejoin', 'round');
+  svg.append(shape);
+  return svg;
+}
+
 const storage = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* private window */ } },
@@ -110,6 +125,20 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const visible = () => state.tickets.filter(t => FILTERS[state.filter][1](t)
   && (!state.query || `${t.sender} ${t.message} ${t.intent}`.toLowerCase().includes(state.query)));
 
+function moveLens(track) {
+  if (!track) return;
+  const lens = track.querySelector('.lens');
+  const current = track.querySelector('[aria-current="page"], [aria-pressed="true"]');
+  if (!lens || !current) return;
+  lens.style.width = current.offsetWidth + 'px';
+  lens.style.transform = `translateX(${current.offsetLeft}px)`;
+}
+
+function moveLenses() {
+  moveLens(document.querySelector('nav'));
+  moveLens($('filters'));
+}
+
 function renderHeadline() {
   const open = state.tickets.filter(FILTERS.needs[1]).length;
   const flagged = state.tickets.filter(FILTERS.flagged[1]).length;
@@ -127,25 +156,30 @@ function renderHeadline() {
 }
 
 function renderList() {
-  $('filters').replaceChildren(...Object.entries(FILTERS).map(([key, [name, test]]) => el('button', {
+  const lens = $('filters').querySelector('.lens') || el('span', { className: 'lens', 'aria-hidden': 'true' });
+  $('filters').replaceChildren(lens, ...Object.entries(FILTERS).map(([key, [name, test]]) => el('button', {
     type: 'button', textContent: `${name} ${state.tickets.filter(test).length}`,
     'aria-pressed': String(state.filter === key),
     onclick: () => { state.filter = key; renderList(); },
   })));
   const rows = visible().map(t => {
     const done = t.status === 'sent' || t.status === 'rejected';
+    const threat = t.flags.includes('prompt_injection');
+    const flagged = t.status === 'escalated';
     const label = done ? (t.status === 'sent' ? 'Reply sent' : 'Rejected')
-      : t.status === 'escalated' ? 'Flagged: ' + t.flags.map(f => f.replaceAll('_', ' ')).join(', ') : 'Ready to approve';
+      : flagged ? 'Flagged: ' + t.flags.map(f => f.replaceAll('_', ' ')).join(', ') : 'Ready to approve';
+    const tone = done ? ' done' : threat ? ' threat' : flagged ? ' flagged' : ' pending';
     return el('li', {}, el('button', {
-      type: 'button', className: 'row', 'aria-current': String(!state.composing && state.selected === t.id), 'data-id': t.id,
+      type: 'button', className: 'row' + tone, 'aria-current': String(!state.composing && state.selected === t.id), 'data-id': t.id,
       onclick: () => select(t.id, true),
     },
     el('b', { textContent: t.sender }), el('time', { textContent: ago(t.created_at), dateTime: t.created_at }),
     el('span', { className: 'preview', textContent: t.message }),
-    el('span', { className: 'state' + (done ? ' done' : t.status === 'escalated' ? ' warn' : ''), textContent: label })));
+    el('span', { className: 'state' + (done ? ' done' : threat ? ' threat' : flagged ? ' warn' : ''), textContent: label })));
   });
   $('list').replaceChildren(...(rows.length ? rows : [el('li', { className: 'empty', textContent: state.tickets.length ? 'No messages match.' : 'No messages yet.' })]));
   $('reset').hidden = !state.tickets.length;
+  requestAnimationFrame(() => moveLens($('filters')));
 }
 
 const back = () => el('button', { type: 'button', className: 'ghost back', textContent: 'All messages', onclick: closeStage });
@@ -245,7 +279,9 @@ function renderTicket(t, animate) {
         ack ? el('label', { className: 'ack' }, ack, el('span', { textContent: 'This message is flagged. I read the warnings and checked the reply.' })) : null,
         who,
         el('button', { type: 'button', id: 'reject', className: 'ghost', onclick: decide('reject') }, 'Reject', el('kbd', { textContent: 'R' })),
-        el('button', { type: 'button', id: 'approve', className: 'primary', onclick: decide('approve') }, 'Approve and send', el('kbd', { textContent: 'A' }))));
+        el('button', { type: 'button', id: 'approve', className: 'approve', onclick: decide('approve') },
+          'Approve & Send', el('kbd', { textContent: 'A' }),
+          el('span', { className: 'approve-icon' }, svgIcon('M5 12h12M13 6l6 6-6 6')))));
   } else {
     const last = t.events[t.events.length - 1];
     parts.push(t.sent_reply ? el('div', { className: 'reply' }, el('label', { textContent: 'Reply sent (simulated outbox)' }), el('div', { className: 'sent', textContent: t.sent_reply })) : null,
@@ -253,6 +289,16 @@ function renderTicket(t, animate) {
   }
   $('stage').replaceChildren(...parts.filter(Boolean));
   renderPath(t, animate);
+}
+
+function sourceCards(t) {
+  const r = t.result;
+  if (!r.sources.length) return el('p', { className: 'empty', textContent: 'No company document matched this message.' });
+  return el('div', { className: 'sources' }, r.sources.map(s => el('article', {
+    className: 'source' + (r.citations.includes(s.id) ? ' used' : ''),
+  },
+  el('small', { textContent: s.id.replace('#', ' · ').replaceAll('-', ' ') + (r.citations.includes(s.id) ? ' · used' : '') }),
+  el('p', { textContent: s.text }))));
 }
 
 function renderPath(t, animate) {
@@ -278,9 +324,7 @@ function renderPath(t, animate) {
   const list = steps([
     { title: 'Received', time: new Date(t.created_at).toLocaleTimeString(), body: [el('p', { textContent: `Via ${t.channel}.` })] },
     { title: 'Understood', time: time('triage'), body: [el('p', { textContent: `${/^[aeiou]/.test(r.triage.intent) ? 'An' : 'A'} ${r.triage.intent}, ${confidence}% confidence.` }), el('div', { className: 'meter', 'aria-hidden': 'true' }, bar)] },
-    { title: 'Looked up', time: time('retrieve'), body: r.sources.length
-      ? r.sources.map(s => el('details', {}, el('summary', { className: r.citations.includes(s.id) ? 'cited' : '', textContent: s.id.replace('#', ': ').replaceAll('-', ' ') + (r.citations.includes(s.id) ? ' (used)' : '') }), el('p', { textContent: s.text })))
-      : [el('p', { textContent: 'Nothing relevant found.' })] },
+    { title: 'Looked up', time: time('retrieve'), body: [el('p', { textContent: r.sources.length ? `${r.sources.length} document${r.sources.length === 1 ? '' : 's'} retrieved.` : 'Nothing relevant found.' })] },
     { title: 'Drafted', time: time('draft'), body: [el('p', { textContent: r.metrics.provider === 'openai' ? `AI model, ${r.metrics.input_tokens + r.metrics.output_tokens} tokens, $${r.metrics.cost_usd}.` : 'Rules engine, no model cost.' }), ...failures.map(f => el('p', { textContent: f.error }))] },
     { title: flagged ? 'Flagged' : 'Checked', time: time('guardrails'), className: r.flags.includes('prompt_injection') ? 'stop' : flagged ? 'warn' : '', body: [flagged
       ? el('ul', {}, r.flags.map(f => el('li', { textContent: FLAGS[f] || f })))
@@ -294,7 +338,12 @@ function renderPath(t, animate) {
     // Play once: hiding and showing the view must not replay it.
     setTimeout(() => list.classList.remove('run'), 2000);
   }
-  $('path').replaceChildren(el('h2', { textContent: `Decided in ${r.metrics.latency_ms} ms` }), list);
+  $('path').replaceChildren(
+    el('h2', { textContent: 'Sources behind this draft' }),
+    el('p', { className: 'latency', textContent: `Decided in ${r.metrics.latency_ms} ms` }),
+    sourceCards(t),
+    el('h3', { className: 'trace', textContent: 'Decision path' }),
+    list);
 }
 
 function steps(items) {
@@ -371,6 +420,7 @@ function route() {
     if (link.hash === '#' + name) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
   window.scrollTo(0, 0);
+  requestAnimationFrame(moveLenses);
   guarded(null, VIEWS[name]);
 }
 
@@ -407,6 +457,7 @@ document.addEventListener('keydown', event => {
   else if (key === '/') { event.preventDefault(); $('find').focus(); }
 });
 window.addEventListener('hashchange', route);
+window.addEventListener('resize', () => requestAnimationFrame(moveLenses));
 // Picks up messages that arrive from n8n or an assistant, without disturbing what is being edited.
 setInterval(() => { if (!document.hidden && !$('view-desk').hidden) refresh().catch(() => {}); }, 15000);
 
@@ -416,4 +467,5 @@ guarded(null, async () => {
   render();
   // On a phone, start at the list rather than inside the first message.
   if (state.tickets.length) $('desk').classList.remove('open');
+  requestAnimationFrame(moveLenses);
 });
