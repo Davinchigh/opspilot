@@ -183,7 +183,7 @@ function renderList() {
 }
 
 const back = () => el('button', { type: 'button', className: 'ghost back', textContent: 'All messages', onclick: closeStage });
-function closeStage() { state.composing = false; $('desk').classList.remove('open'); render(); }
+function closeStage() { state.composing = false; $('desk-board').classList.remove('open'); render(); }
 
 function renderWelcome() {
   $('stage').replaceChildren(el('div', { className: 'welcome' },
@@ -229,14 +229,14 @@ function compose() {
   $('stage').replaceChildren(back(), form);
   renderPath(null);
   renderList();
-  $('desk').classList.add('open');
+  $('desk-board').classList.add('open');
   message.focus();
 }
 
 async function select(id, open, animate) {
   state.selected = id;
   state.composing = false;
-  if (open) $('desk').classList.add('open');
+  if (open) $('desk-board').classList.add('open');
   renderList();
   await guarded(null, async () => {
     if (!state.details.has(id)) state.details.set(id, await request('/api/tickets/' + id));
@@ -358,7 +358,7 @@ function render() {
   renderHeadline();
   renderList();
   if (state.composing) return;
-  if (!state.tickets.length) { state.selected = null; $('desk').classList.add('open'); renderWelcome(); return; }
+  if (!state.tickets.length) { state.selected = null; $('desk-board').classList.add('open'); renderWelcome(); return; }
   const current = state.tickets.find(t => t.id === state.selected) || visible()[0] || state.tickets[0];
   select(current.id, false);
 }
@@ -420,7 +420,7 @@ function route() {
     if (link.hash === '#' + name) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
   window.scrollTo(0, 0);
-  requestAnimationFrame(moveLenses);
+  requestAnimationFrame(() => { window.scrollTo(0, 0); moveLenses(); });
   guarded(null, VIEWS[name]);
 }
 
@@ -456,6 +456,7 @@ document.addEventListener('keydown', event => {
   else if (key === 'n') { event.preventDefault(); compose(); }
   else if (key === '/') { event.preventDefault(); $('find').focus(); }
 });
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', route);
 window.addEventListener('resize', () => requestAnimationFrame(moveLenses));
 // Picks up messages that arrive from n8n or an assistant, without disturbing what is being edited.
@@ -466,6 +467,6 @@ guarded(null, async () => {
   await refresh();
   render();
   // On a phone, start at the list rather than inside the first message.
-  if (state.tickets.length) $('desk').classList.remove('open');
-  requestAnimationFrame(moveLenses);
+  if (state.tickets.length) $('desk-board').classList.remove('open');
+  requestAnimationFrame(() => { window.scrollTo(0, 0); moveLenses(); });
 });
