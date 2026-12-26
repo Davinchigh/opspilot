@@ -10,7 +10,7 @@ Demo business: Sweet Crumb Bakery (fictional). Python standard library only. Run
 
 ![Review dashboard with sample messages](docs/dashboard.jpg)
 
-The current desk is a Green Liquid Glass workbench. Design tokens, glass layers and layout choices are in [docs/DESIGN.md](docs/DESIGN.md).
+The current desk is a matte charcoal dashboard with a left sidebar. Design tokens and layout choices are in [docs/DESIGN.md](docs/DESIGN.md).
 
 **Live demo:** https://opspilot-nu.vercel.app (rules engine only, no AI model; use made-up messages)
 

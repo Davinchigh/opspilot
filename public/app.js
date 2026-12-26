@@ -125,18 +125,10 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const visible = () => state.tickets.filter(t => FILTERS[state.filter][1](t)
   && (!state.query || `${t.sender} ${t.message} ${t.intent}`.toLowerCase().includes(state.query)));
 
-function moveLens(track) {
-  if (!track) return;
-  const lens = track.querySelector('.lens');
-  const current = track.querySelector('[aria-current="page"], [aria-pressed="true"]');
-  if (!lens || !current) return;
-  lens.style.width = current.offsetWidth + 'px';
-  lens.style.transform = `translateX(${current.offsetLeft}px)`;
-}
-
-function moveLenses() {
-  moveLens(document.querySelector('nav'));
-  moveLens($('filters'));
+function focusSearch() {
+  if (location.hash !== '#desk' && location.hash !== '') location.hash = '#desk';
+  $('find').focus();
+  $('find').select();
 }
 
 function renderHeadline() {
@@ -153,15 +145,18 @@ function renderHeadline() {
       `model cost $${state.stats.model_cost_usd}`].filter(Boolean).join(', ') + '.';
   $('engine').textContent = state.mode.provider === 'openai' ? state.mode.model : 'Rules engine';
   $('engine').title = state.mode.provider === 'openai' ? 'Drafts come from an AI model' : 'No AI model is connected here: replies come from hand-written rules';
+  $('side-queue').textContent = String(open);
+  $('side-meta').textContent = !state.stats.tickets
+    ? 'No messages in this workspace yet.'
+    : `${plural(flagged, 'flagged message')} · $${state.stats.model_cost_usd} model cost`;
 }
 
 function renderList() {
-  const lens = $('filters').querySelector('.lens') || el('span', { className: 'lens', 'aria-hidden': 'true' });
-  $('filters').replaceChildren(lens, ...Object.entries(FILTERS).map(([key, [name, test]]) => el('button', {
-    type: 'button', textContent: `${name} ${state.tickets.filter(test).length}`,
+  $('filters').replaceChildren(...Object.entries(FILTERS).map(([key, [name, test]]) => el('button', {
+    type: 'button',
     'aria-pressed': String(state.filter === key),
     onclick: () => { state.filter = key; renderList(); },
-  })));
+  }, el('span', { textContent: name }), el('b', { textContent: String(state.tickets.filter(test).length) }))));
   const rows = visible().map(t => {
     const done = t.status === 'sent' || t.status === 'rejected';
     const threat = t.flags.includes('prompt_injection');
@@ -179,7 +174,6 @@ function renderList() {
   });
   $('list').replaceChildren(...(rows.length ? rows : [el('li', { className: 'empty', textContent: state.tickets.length ? 'No messages match.' : 'No messages yet.' })]));
   $('reset').hidden = !state.tickets.length;
-  requestAnimationFrame(() => moveLens($('filters')));
 }
 
 const back = () => el('button', { type: 'button', className: 'ghost back', textContent: 'All messages', onclick: closeStage });
@@ -378,8 +372,11 @@ async function refresh() {
 async function showActivity() {
   const tickets = await request('/api/activity');
   const words = { pending_approval: 'drafted a reply', escalated: 'flagged the message', sent: 'approved and sent', rejected: 'rejected the draft' };
+  const tones = { pending_approval: 'ok', sent: 'ok', escalated: 'warn', rejected: 'bad' };
+  const labels = { pending_approval: 'Ready', escalated: 'Flagged', sent: 'Sent', rejected: 'Rejected' };
   $('log').replaceChildren(...(tickets.length ? tickets.map(e => el('li', {},
     el('time', { textContent: new Date(e.created_at).toLocaleString(), dateTime: e.created_at }),
+    el('span', { className: 'pill ' + (tones[e.action] || ''), textContent: labels[e.action] || e.action }),
     el('span', { textContent: `${e.actor === 'pipeline' ? 'OpsPilot' : e.actor} ${words[e.action] || e.action} for ${e.sender} (message ${e.ticket_id})` + (e.detail ? `: ${e.detail.replaceAll('_', ' ').replaceAll(',', ', ')}` : '') + '.' })))
     : [el('li', {}, el('span', { textContent: 'Nothing yet. Process a message on the desk.' }))]));
 }
@@ -403,7 +400,16 @@ async function showScores() {
   const { gates, splits } = await request('/api/evals');
   const names = { intent_accuracy: 'Understands what the customer wants', field_accuracy: 'Reads order details correctly', retrieval_hit_rate: 'Finds the right document', escalation_recall: 'Catches messages that need a person', escalation_precision: 'Flags only what needs flagging', injection_recall: 'Catches attempts to trick it' };
   const percent = v => v === null ? 'n/a' : Math.round(v * 100) + '%';
+  const kpi = (label, value, tone) => el('article', { className: 'kpi' },
+    el('small', { textContent: label }),
+    el('b', { textContent: value }),
+    el('span', { className: 'pill ' + tone, textContent: tone === 'ok' ? 'Pass' : tone === 'warn' ? 'Watch' : 'Check' }));
   $('scores').replaceChildren(
+    el('div', { className: 'kpis' },
+      kpi('Test cases', String(splits.test.cases), 'ok'),
+      kpi('Intent accuracy', percent(splits.test.scores.intent_accuracy), splits.test.scores.intent_accuracy >= (gates.intent_accuracy || 0) ? 'ok' : 'warn'),
+      kpi('Escalation recall', percent(splits.test.scores.escalation_recall), splits.test.scores.escalation_recall >= (gates.escalation_recall || 0) ? 'ok' : 'bad'),
+      kpi('Injection recall', percent(splits.test.scores.injection_recall), splits.test.scores.injection_recall >= (gates.injection_recall || 0) ? 'ok' : 'bad')),
     el('p', { className: 'note', textContent: `Read with care: ${splits.dev.cases + splits.test.cases} synthetic messages, written by the same person who wrote the rules. These scores catch regressions; they do not predict accuracy on real customers.` }),
     el('div', { className: 'table' }, el('table', {},
       el('thead', {}, el('tr', {}, ['Measure', `Test (${splits.test.cases})`, `Tuning (${splits.dev.cases})`, 'Minimum'].map(h => el('th', { textContent: h })))),
@@ -416,15 +422,16 @@ const VIEWS = { desk: async () => {}, activity: showActivity, knowledge: searchD
 function route() {
   const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'desk';
   for (const key of Object.keys(VIEWS)) $('view-' + key).hidden = key !== name;
-  for (const link of document.querySelectorAll('nav a')) {
+  for (const link of document.querySelectorAll('.views a')) {
     if (link.hash === '#' + name) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
   window.scrollTo(0, 0);
-  requestAnimationFrame(() => { window.scrollTo(0, 0); moveLenses(); });
+  requestAnimationFrame(() => window.scrollTo(0, 0));
   guarded(null, VIEWS[name]);
 }
 
 $('new').addEventListener('click', compose);
+$('search-trigger').addEventListener('click', focusSearch);
 $('find').addEventListener('input', event => { state.query = event.target.value.trim().toLowerCase(); renderList(); });
 let typing;
 $('ask').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => guarded(null, searchDocs), 180); });
@@ -443,6 +450,11 @@ $('export').addEventListener('click', event => guarded(event.currentTarget, asyn
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }));
 document.addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    focusSearch();
+    return;
+  }
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || $('view-desk').hidden) return;
   if (event.target.matches('input, textarea')) { if (event.key === 'Escape') event.target.blur(); return; }
   const key = event.key.toLowerCase();
@@ -458,7 +470,6 @@ document.addEventListener('keydown', event => {
 });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', route);
-window.addEventListener('resize', () => requestAnimationFrame(moveLenses));
 // Picks up messages that arrive from n8n or an assistant, without disturbing what is being edited.
 setInterval(() => { if (!document.hidden && !$('view-desk').hidden) refresh().catch(() => {}); }, 15000);
 
@@ -468,5 +479,5 @@ guarded(null, async () => {
   render();
   // On a phone, start at the list rather than inside the first message.
   if (state.tickets.length) $('desk-board').classList.remove('open');
-  requestAnimationFrame(() => { window.scrollTo(0, 0); moveLenses(); });
+  requestAnimationFrame(() => window.scrollTo(0, 0));
 });
