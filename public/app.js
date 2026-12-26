@@ -13,6 +13,21 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+function svgIcon(path) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  shape.setAttribute('d', path);
+  shape.setAttribute('fill', 'none');
+  shape.setAttribute('stroke', 'currentColor');
+  shape.setAttribute('stroke-width', '2.2');
+  shape.setAttribute('stroke-linecap', 'round');
+  shape.setAttribute('stroke-linejoin', 'round');
+  svg.append(shape);
+  return svg;
+}
+
 const storage = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* private window */ } },
@@ -110,6 +125,12 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const visible = () => state.tickets.filter(t => FILTERS[state.filter][1](t)
   && (!state.query || `${t.sender} ${t.message} ${t.intent}`.toLowerCase().includes(state.query)));
 
+function focusSearch() {
+  if (location.hash !== '#desk' && location.hash !== '') location.hash = '#desk';
+  $('find').focus();
+  $('find').select();
+}
+
 function renderHeadline() {
   const open = state.tickets.filter(FILTERS.needs[1]).length;
   const flagged = state.tickets.filter(FILTERS.flagged[1]).length;
@@ -124,32 +145,39 @@ function renderHeadline() {
       `model cost $${state.stats.model_cost_usd}`].filter(Boolean).join(', ') + '.';
   $('engine').textContent = state.mode.provider === 'openai' ? state.mode.model : 'Rules engine';
   $('engine').title = state.mode.provider === 'openai' ? 'Drafts come from an AI model' : 'No AI model is connected here: replies come from hand-written rules';
+  $('side-queue').textContent = String(open);
+  $('side-meta').textContent = !state.stats.tickets
+    ? 'No messages in this workspace yet.'
+    : `${plural(flagged, 'flagged message')} · $${state.stats.model_cost_usd} model cost`;
 }
 
 function renderList() {
   $('filters').replaceChildren(...Object.entries(FILTERS).map(([key, [name, test]]) => el('button', {
-    type: 'button', textContent: `${name} ${state.tickets.filter(test).length}`,
+    type: 'button',
     'aria-pressed': String(state.filter === key),
     onclick: () => { state.filter = key; renderList(); },
-  })));
+  }, el('span', { textContent: name }), el('b', { textContent: String(state.tickets.filter(test).length) }))));
   const rows = visible().map(t => {
     const done = t.status === 'sent' || t.status === 'rejected';
+    const threat = t.flags.includes('prompt_injection');
+    const flagged = t.status === 'escalated';
     const label = done ? (t.status === 'sent' ? 'Reply sent' : 'Rejected')
-      : t.status === 'escalated' ? 'Flagged: ' + t.flags.map(f => f.replaceAll('_', ' ')).join(', ') : 'Ready to approve';
+      : flagged ? 'Flagged: ' + t.flags.map(f => f.replaceAll('_', ' ')).join(', ') : 'Ready to approve';
+    const tone = done ? ' done' : threat ? ' threat' : flagged ? ' flagged' : ' pending';
     return el('li', {}, el('button', {
-      type: 'button', className: 'row', 'aria-current': String(!state.composing && state.selected === t.id), 'data-id': t.id,
+      type: 'button', className: 'row' + tone, 'aria-current': String(!state.composing && state.selected === t.id), 'data-id': t.id,
       onclick: () => select(t.id, true),
     },
     el('b', { textContent: t.sender }), el('time', { textContent: ago(t.created_at), dateTime: t.created_at }),
     el('span', { className: 'preview', textContent: t.message }),
-    el('span', { className: 'state' + (done ? ' done' : t.status === 'escalated' ? ' warn' : ''), textContent: label })));
+    el('span', { className: 'state' + (done ? ' done' : threat ? ' threat' : flagged ? ' warn' : ''), textContent: label })));
   });
   $('list').replaceChildren(...(rows.length ? rows : [el('li', { className: 'empty', textContent: state.tickets.length ? 'No messages match.' : 'No messages yet.' })]));
   $('reset').hidden = !state.tickets.length;
 }
 
 const back = () => el('button', { type: 'button', className: 'ghost back', textContent: 'All messages', onclick: closeStage });
-function closeStage() { state.composing = false; $('desk').classList.remove('open'); render(); }
+function closeStage() { state.composing = false; $('desk-board').classList.remove('open'); render(); }
 
 function renderWelcome() {
   $('stage').replaceChildren(el('div', { className: 'welcome' },
@@ -195,14 +223,14 @@ function compose() {
   $('stage').replaceChildren(back(), form);
   renderPath(null);
   renderList();
-  $('desk').classList.add('open');
+  $('desk-board').classList.add('open');
   message.focus();
 }
 
 async function select(id, open, animate) {
   state.selected = id;
   state.composing = false;
-  if (open) $('desk').classList.add('open');
+  if (open) $('desk-board').classList.add('open');
   renderList();
   await guarded(null, async () => {
     if (!state.details.has(id)) state.details.set(id, await request('/api/tickets/' + id));
@@ -245,7 +273,9 @@ function renderTicket(t, animate) {
         ack ? el('label', { className: 'ack' }, ack, el('span', { textContent: 'This message is flagged. I read the warnings and checked the reply.' })) : null,
         who,
         el('button', { type: 'button', id: 'reject', className: 'ghost', onclick: decide('reject') }, 'Reject', el('kbd', { textContent: 'R' })),
-        el('button', { type: 'button', id: 'approve', className: 'primary', onclick: decide('approve') }, 'Approve and send', el('kbd', { textContent: 'A' }))));
+        el('button', { type: 'button', id: 'approve', className: 'approve', onclick: decide('approve') },
+          'Approve & Send', el('kbd', { textContent: 'A' }),
+          el('span', { className: 'approve-icon' }, svgIcon('M5 12h12M13 6l6 6-6 6')))));
   } else {
     const last = t.events[t.events.length - 1];
     parts.push(t.sent_reply ? el('div', { className: 'reply' }, el('label', { textContent: 'Reply sent (simulated outbox)' }), el('div', { className: 'sent', textContent: t.sent_reply })) : null,
@@ -253,6 +283,16 @@ function renderTicket(t, animate) {
   }
   $('stage').replaceChildren(...parts.filter(Boolean));
   renderPath(t, animate);
+}
+
+function sourceCards(t) {
+  const r = t.result;
+  if (!r.sources.length) return el('p', { className: 'empty', textContent: 'No company document matched this message.' });
+  return el('div', { className: 'sources' }, r.sources.map(s => el('article', {
+    className: 'source' + (r.citations.includes(s.id) ? ' used' : ''),
+  },
+  el('small', { textContent: s.id.replace('#', ' · ').replaceAll('-', ' ') + (r.citations.includes(s.id) ? ' · used' : '') }),
+  el('p', { textContent: s.text }))));
 }
 
 function renderPath(t, animate) {
@@ -278,9 +318,7 @@ function renderPath(t, animate) {
   const list = steps([
     { title: 'Received', time: new Date(t.created_at).toLocaleTimeString(), body: [el('p', { textContent: `Via ${t.channel}.` })] },
     { title: 'Understood', time: time('triage'), body: [el('p', { textContent: `${/^[aeiou]/.test(r.triage.intent) ? 'An' : 'A'} ${r.triage.intent}, ${confidence}% confidence.` }), el('div', { className: 'meter', 'aria-hidden': 'true' }, bar)] },
-    { title: 'Looked up', time: time('retrieve'), body: r.sources.length
-      ? r.sources.map(s => el('details', {}, el('summary', { className: r.citations.includes(s.id) ? 'cited' : '', textContent: s.id.replace('#', ': ').replaceAll('-', ' ') + (r.citations.includes(s.id) ? ' (used)' : '') }), el('p', { textContent: s.text })))
-      : [el('p', { textContent: 'Nothing relevant found.' })] },
+    { title: 'Looked up', time: time('retrieve'), body: [el('p', { textContent: r.sources.length ? `${r.sources.length} document${r.sources.length === 1 ? '' : 's'} retrieved.` : 'Nothing relevant found.' })] },
     { title: 'Drafted', time: time('draft'), body: [el('p', { textContent: r.metrics.provider === 'openai' ? `AI model, ${r.metrics.input_tokens + r.metrics.output_tokens} tokens, $${r.metrics.cost_usd}.` : 'Rules engine, no model cost.' }), ...failures.map(f => el('p', { textContent: f.error }))] },
     { title: flagged ? 'Flagged' : 'Checked', time: time('guardrails'), className: r.flags.includes('prompt_injection') ? 'stop' : flagged ? 'warn' : '', body: [flagged
       ? el('ul', {}, r.flags.map(f => el('li', { textContent: FLAGS[f] || f })))
@@ -294,7 +332,12 @@ function renderPath(t, animate) {
     // Play once: hiding and showing the view must not replay it.
     setTimeout(() => list.classList.remove('run'), 2000);
   }
-  $('path').replaceChildren(el('h2', { textContent: `Decided in ${r.metrics.latency_ms} ms` }), list);
+  $('path').replaceChildren(
+    el('h2', { textContent: 'Sources behind this draft' }),
+    el('p', { className: 'latency', textContent: `Decided in ${r.metrics.latency_ms} ms` }),
+    sourceCards(t),
+    el('h3', { className: 'trace', textContent: 'Decision path' }),
+    list);
 }
 
 function steps(items) {
@@ -309,7 +352,7 @@ function render() {
   renderHeadline();
   renderList();
   if (state.composing) return;
-  if (!state.tickets.length) { state.selected = null; $('desk').classList.add('open'); renderWelcome(); return; }
+  if (!state.tickets.length) { state.selected = null; $('desk-board').classList.add('open'); renderWelcome(); return; }
   const current = state.tickets.find(t => t.id === state.selected) || visible()[0] || state.tickets[0];
   select(current.id, false);
 }
@@ -329,8 +372,11 @@ async function refresh() {
 async function showActivity() {
   const tickets = await request('/api/activity');
   const words = { pending_approval: 'drafted a reply', escalated: 'flagged the message', sent: 'approved and sent', rejected: 'rejected the draft' };
+  const tones = { pending_approval: 'ok', sent: 'ok', escalated: 'warn', rejected: 'bad' };
+  const labels = { pending_approval: 'Ready', escalated: 'Flagged', sent: 'Sent', rejected: 'Rejected' };
   $('log').replaceChildren(...(tickets.length ? tickets.map(e => el('li', {},
     el('time', { textContent: new Date(e.created_at).toLocaleString(), dateTime: e.created_at }),
+    el('span', { className: 'pill ' + (tones[e.action] || ''), textContent: labels[e.action] || e.action }),
     el('span', { textContent: `${e.actor === 'pipeline' ? 'OpsPilot' : e.actor} ${words[e.action] || e.action} for ${e.sender} (message ${e.ticket_id})` + (e.detail ? `: ${e.detail.replaceAll('_', ' ').replaceAll(',', ', ')}` : '') + '.' })))
     : [el('li', {}, el('span', { textContent: 'Nothing yet. Process a message on the desk.' }))]));
 }
@@ -354,7 +400,16 @@ async function showScores() {
   const { gates, splits } = await request('/api/evals');
   const names = { intent_accuracy: 'Understands what the customer wants', field_accuracy: 'Reads order details correctly', retrieval_hit_rate: 'Finds the right document', escalation_recall: 'Catches messages that need a person', escalation_precision: 'Flags only what needs flagging', injection_recall: 'Catches attempts to trick it' };
   const percent = v => v === null ? 'n/a' : Math.round(v * 100) + '%';
+  const kpi = (label, value, tone) => el('article', { className: 'kpi' },
+    el('small', { textContent: label }),
+    el('b', { textContent: value }),
+    el('span', { className: 'pill ' + tone, textContent: tone === 'ok' ? 'Pass' : tone === 'warn' ? 'Watch' : 'Check' }));
   $('scores').replaceChildren(
+    el('div', { className: 'kpis' },
+      kpi('Test cases', String(splits.test.cases), 'ok'),
+      kpi('Intent accuracy', percent(splits.test.scores.intent_accuracy), splits.test.scores.intent_accuracy >= (gates.intent_accuracy || 0) ? 'ok' : 'warn'),
+      kpi('Escalation recall', percent(splits.test.scores.escalation_recall), splits.test.scores.escalation_recall >= (gates.escalation_recall || 0) ? 'ok' : 'bad'),
+      kpi('Injection recall', percent(splits.test.scores.injection_recall), splits.test.scores.injection_recall >= (gates.injection_recall || 0) ? 'ok' : 'bad')),
     el('p', { className: 'note', textContent: `Read with care: ${splits.dev.cases + splits.test.cases} synthetic messages, written by the same person who wrote the rules. These scores catch regressions; they do not predict accuracy on real customers.` }),
     el('div', { className: 'table' }, el('table', {},
       el('thead', {}, el('tr', {}, ['Measure', `Test (${splits.test.cases})`, `Tuning (${splits.dev.cases})`, 'Minimum'].map(h => el('th', { textContent: h })))),
@@ -367,14 +422,16 @@ const VIEWS = { desk: async () => {}, activity: showActivity, knowledge: searchD
 function route() {
   const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'desk';
   for (const key of Object.keys(VIEWS)) $('view-' + key).hidden = key !== name;
-  for (const link of document.querySelectorAll('nav a')) {
+  for (const link of document.querySelectorAll('.views a')) {
     if (link.hash === '#' + name) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
   window.scrollTo(0, 0);
+  requestAnimationFrame(() => window.scrollTo(0, 0));
   guarded(null, VIEWS[name]);
 }
 
 $('new').addEventListener('click', compose);
+$('search-trigger').addEventListener('click', focusSearch);
 $('find').addEventListener('input', event => { state.query = event.target.value.trim().toLowerCase(); renderList(); });
 let typing;
 $('ask').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => guarded(null, searchDocs), 180); });
@@ -393,6 +450,11 @@ $('export').addEventListener('click', event => guarded(event.currentTarget, asyn
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }));
 document.addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    focusSearch();
+    return;
+  }
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || $('view-desk').hidden) return;
   if (event.target.matches('input, textarea')) { if (event.key === 'Escape') event.target.blur(); return; }
   const key = event.key.toLowerCase();
@@ -406,6 +468,7 @@ document.addEventListener('keydown', event => {
   else if (key === 'n') { event.preventDefault(); compose(); }
   else if (key === '/') { event.preventDefault(); $('find').focus(); }
 });
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', route);
 // Picks up messages that arrive from n8n or an assistant, without disturbing what is being edited.
 setInterval(() => { if (!document.hidden && !$('view-desk').hidden) refresh().catch(() => {}); }, 15000);
@@ -415,5 +478,6 @@ guarded(null, async () => {
   await refresh();
   render();
   // On a phone, start at the list rather than inside the first message.
-  if (state.tickets.length) $('desk').classList.remove('open');
+  if (state.tickets.length) $('desk-board').classList.remove('open');
+  requestAnimationFrame(() => window.scrollTo(0, 0));
 });
