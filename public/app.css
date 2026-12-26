@@ -370,7 +370,6 @@ button.approve .approve-icon {
 }
 button.approve:hover:not(:disabled) .approve-icon { transform: translateX(1px); }
 button.approve .approve-icon svg { width: 14px; height: 14px; display: block; }
-button.approve kbd { margin-left: 0; border-color: rgba(9, 9, 11, .18); color: #3F3F46; }
 
 .composer { display: flex; flex-direction: column; gap: .8rem; }
 .composer h2 { font-size: 1.25rem; }

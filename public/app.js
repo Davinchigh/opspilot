@@ -274,7 +274,7 @@ function renderTicket(t, animate) {
         who,
         el('button', { type: 'button', id: 'reject', className: 'ghost', onclick: decide('reject') }, 'Reject', el('kbd', { textContent: 'R' })),
         el('button', { type: 'button', id: 'approve', className: 'approve', onclick: decide('approve') },
-          'Approve & Send', el('kbd', { textContent: 'A' }),
+          'Approve & Send',
           el('span', { className: 'approve-icon' }, svgIcon('M5 12h12M13 6l6 6-6 6')))));
   } else {
     const last = t.events[t.events.length - 1];
