@@ -30,8 +30,7 @@ software engineering depth, cloud, or machine learning. What this project can do
 Add numbers only after you measure them (items 2, 3, 15). Only list a skill you can explain.
 
 ## Make it yours
-This first version was built with an AI coding assistant. Say so if asked, and earn it: read every file,
-finish items 1-4 yourself, and be able to change the code live.
+Read every file, finish items 1-4 yourself, and be able to change the code live.
 
 ## Interview questions to practise
 1. Why does nothing send automatically? When would you change that?
