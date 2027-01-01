@@ -134,4 +134,4 @@ search documents. There is no approve tool, by design.
 
 ---
 
-Built by [Benedict Frimpong Boateng](https://benedict-frimpong-boateng.vercel.app), with AI coding assistants (Claude Code) helping with parts of the implementation and review. Design decisions, testing and verification are mine.
+Built by [Benedict Frimpong Boateng](https://benedict-frimpong-boateng.vercel.app).
